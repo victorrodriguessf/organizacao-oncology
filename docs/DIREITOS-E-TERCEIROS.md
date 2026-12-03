@@ -14,6 +14,10 @@ O arquivo `LICENSE` permite uso interno, manutenção, modificação e implanta�
 
 A entrega do repositório, de senhas ou de uma cópia do código não apaga a autoria original nem constitui, sozinha, cessão total dos direitos patrimoniais. A legislação brasileira exige instrumento escrito para a transmissão total e definitiva. Eventuais direitos patrimoniais decorrentes de relações contratuais ou fatos não documentados no repositório devem ser examinados separadamente; este documento não inventa nem substitui tais instrumentos.
 
+## Contribuições de terceiros incorporadas
+
+As funcionalidades de guia comercial foram incorporadas a partir de código de terceiro, com autorização do respectivo autor, que dispensou a menção ao seu nome. Elas estão listadas em `NOTICE.md`, na seção "Alterações relevantes e seus autores", e não são de autoria do autor original deste projeto. Guarde a autorização junto dos demais registros de titularidade.
+
 ## Conteúdo que não integra os direitos sobre o código próprio
 
 - dados pessoais, profissionais e comerciais da planilha;

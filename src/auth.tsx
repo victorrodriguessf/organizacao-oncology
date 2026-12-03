@@ -2,8 +2,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import Login from './Login';
-interface Session { user: { username: string; role: string }; expiresAt: number }
-interface AuthContextValue { session: Session | null; login: (username: string, password: string) => Promise<void>; logout: () => Promise<void> }
+export interface Session { user: { id: string; username: string; nome: string; role: string }; expiresAt: number; trocarSenha: boolean }
+interface AuthContextValue { session: Session | null; login: (username: string, password: string) => Promise<void>; logout: () => Promise<void>; alterarSenha: (atual: string, nova: string) => Promise<void> }
 const AuthContext = createContext<AuthContextValue | null>(null);
 export function useAuth() { const value = useContext(AuthContext); if (!value) throw new Error('AuthProvider ausente'); return value; }
 export async function apiFetch(input: string, init?: RequestInit) {
@@ -42,6 +42,11 @@ export function AuthProvider({children}:{children:ReactNode}) {
   const result=await response.json();if(!response.ok)throw new Error(result.error||'Não foi possível entrar.');
   setSession(result);setNotice('');
  };
+ const alterarSenha=async(atual:string,nova:string)=>{
+  const response=await apiFetch('/api/auth/senha',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({atual,nova})});
+  if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'Não foi possível trocar a senha.');}
+  setSession(s=>s&&{...s,trocarSenha:false});
+ };
  const logout=async()=>{
   const response=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});
   if(!response.ok)throw new Error('Não foi possível sair. Tente novamente.');
@@ -49,7 +54,7 @@ export function AuthProvider({children}:{children:ReactNode}) {
  };
  if(loading)return <div className="loading"><span className="loading-ring"/><p>Preparando seu acesso…</p></div>;
  if(error)return <div className="loading"><h1>Vamos tentar novamente?</h1><p role="alert">{error}</p><button className="button primary" onClick={()=>location.reload()}>Tentar novamente</button></div>;
- return <AuthContext.Provider value={{session,login,logout}}><AuthGate notice={notice}>{children}</AuthGate></AuthContext.Provider>;
+ return <AuthContext.Provider value={{session,login,logout,alterarSenha}}><AuthGate notice={notice}>{children}</AuthGate></AuthContext.Provider>;
 }
 function AuthGate({children,notice}:{children:ReactNode;notice:string}) {
  const {session}=useAuth();const location=useLocation();

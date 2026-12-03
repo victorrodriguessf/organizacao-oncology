@@ -91,5 +91,5 @@ As imagens fornecidas identificam Oncology Group, COMN, Oncoclínicas, Clínica 
 2. **Glossário de convênios e serviços.** Definir quais grafias representam a mesma operadora e quais são produtos ou modalidades distintos.
 3. **Fluxo de credenciamento estruturado.** Campos separados de etapa, próxima ação, responsável e prazo; manter “não solicitar” como decisão própria.
 4. **Atualização por importação.** Evoluir o comando local para uma importação com comparação antes/depois e relatório de alterações, sem sobrescrever dados silenciosamente.
-5. **Acesso compartilhado.** A autenticação JWT com um único administrador foi implementada. Antes de compartilhar, evoluir para contas individuais, autorização por perfil e HTTPS, especialmente para CPF, nascimento e negociações comerciais.
+5. **Acesso.** Há contas individuais com papel e clínicas vinculadas. Antes de compartilhar fora da rede local, configurar HTTPS e revisar quem precisa de cada papel, especialmente para CPF, nascimento e negociações comerciais.
 6. **Qualidade assistida.** Permitir marcar uma diferença como revisada, com justificativa e histórico, preservando o Excel de origem.

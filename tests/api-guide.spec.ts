@@ -1,29 +1,69 @@
 // Copyright © 2026 Victor Rodrigues (@victorrodriguessf). Consulte LICENSE.
-import { test, expect } from '@playwright/test';
+// API do guia: permissões por papel e clínica, concorrência, desfazer, validação e cópia de segurança.
+import { test, expect, type APIRequestContext } from '@playwright/test';
 
-test('cadastro API validates duplicate doctors, stale writes and existing units', async ({ request }) => {
- expect((await request.get('/api/guide')).status()).toBe(401);
- expect((await request.post('/api/guide/professionals', { data: { record: {}, revision: 0 } })).status()).toBe(401);
- const login = await request.post('/api/auth/login', { data: { username: 'admin', password: 'admin' } });
- expect(login.status()).toBe(200);
- const guide = await (await request.get('/api/guide')).json();
- expect(guide.units).toHaveLength(5);
- const unit = guide.units.find((u: { id: string }) => u.id === 'COMN');
- expect((await request.post('/api/guide/units', { data: { record: unit, revision: guide.revision } })).status()).toBe(404);
- const invalidCnpj = await request.put(`/api/guide/units/${unit.id}`, { data: { record: { ...unit, cnpj: '123' }, revision: guide.revision } });
- expect(invalidCnpj.status()).toBe(400);
- const registration = String(Date.now()).slice(-11);
- const record = { name: 'Profissional API', council: 'CRM', registration, uf: 'RN', rqe: '', notes: '', placements: [{ unitId: 'COMN', specialties: ['Oncologia Clínica'], payers: [], schedules: [], notes: '', active: true }] };
- const saved = await request.post('/api/guide/professionals', { data: { record, revision: guide.revision } });
- expect(saved.status()).toBe(201);
- const { guide: updated } = await saved.json();
- expect(updated.revision).toBe(guide.revision + 1);
- expect((await request.post('/api/guide/professionals', { data: { record, revision: guide.revision } })).status()).toBe(409);
- const duplicate = await request.post('/api/guide/professionals', { data: { record, revision: updated.revision } });
- expect(duplicate.status()).toBe(409);
- expect(await duplicate.json()).toMatchObject({ error: expect.stringContaining('Já existe') });
- const forgedOrigin = await request.post('/api/guide/professionals', { data: { record, revision: updated.revision }, headers: { Origin: 'https://example.com' } });
- expect(forgedOrigin.status()).toBe(403);
- const refreshed = await (await request.get('/api/guide')).json();
- expect(refreshed.professionals.some((p: { registration: string }) => p.registration === registration)).toBe(true);
+const entrar = async (request: APIRequestContext, login: string) => expect((await request.post('/api/auth/login', { data: { username: login, password: 'demo' } })).status()).toBe(200);
+const dados = async (request: APIRequestContext) => (await request.get('/api/dados')).json();
+const op = (request: APIRequestContext, operacao: string, args: unknown[], revisao: number, extra: Record<string, unknown> = {}) => request.post('/api/operacoes', { data: { op: operacao, args, revisao, ...extra } });
+
+test('each role sees only its clinics and the reception never receives internal notes', async ({ playwright }) => {
+ const recepcao = await playwright.request.newContext({ baseURL: 'http://127.0.0.1:3100' });
+ await entrar(recepcao, 'recepcao-comn');
+ const v = await dados(recepcao);
+ expect(v.banco.clinicas.map((c: { id: string }) => c.id)).toEqual(['comn']);
+ expect(v.banco.profissionais.every((p: { clinicaId: string }) => p.clinicaId === 'comn')).toBe(true);
+ expect(JSON.stringify(v.banco)).not.toContain('observacoesInternas');
+ expect(v.banco.usuarios).toHaveLength(1);
+ expect(v.catalogo).toEqual([]);
+ const ficha = v.banco.profissionais[0];
+ expect((await op(recepcao, 'salvarProfissional', [{ ...ficha, nome: 'Invasão' }], v.revisao)).status()).toBe(400);
+ expect((await recepcao.get('/api/copia')).status()).toBe(403);
+ await recepcao.dispose();
+});
+
+test('stale revisions, duplicate registrations, unknown operations and foreign origins are refused', async ({ request }) => {
+ await entrar(request, 'coordenador-comn');
+ const v = await dados(request);
+ const esp = v.banco.especialidades.find((e: { clinicaId: string }) => e.clinicaId === 'comn');
+ const registro = String(Date.now()).slice(-9);
+ const nova = { id: `prof-api-${registro}`, clinicaId: 'comn', especialidadeId: esp.id, nome: 'Dra. Profissional API', conselho: 'CRM', registro, uf: 'RN', horarios: [{ dia: 'Seg', inicio: '08:00', fim: '12:00' }], procedimentos: [], exames: [], atende: {}, restricoes: [], observacoes: '' };
+ const salvo = await op(request, 'salvarProfissional', [nova], v.revisao, { comDesfazer: true });
+ expect(salvo.status()).toBe(200);
+ const corpo = await salvo.json();
+ expect(corpo.visao.revisao).toBe(v.revisao + 1);
+ expect(corpo.desfazer).toBeTruthy();
+ expect(corpo.visao.banco.profissionais.find((p: { id: string }) => p.id === nova.id).atualizadoPor).toBe('Coordenador COMN');
+ expect((await op(request, 'salvarProfissional', [nova], v.revisao)).status()).toBe(409);
+ const repetido = await op(request, 'salvarProfissional', [{ ...nova, id: `${nova.id}-b` }], corpo.visao.revisao);
+ expect(repetido.status()).toBe(400);
+ expect((await repetido.json()).error).toContain('Já existe');
+ // coordenador da COMN não grava em outra clínica
+ const outra = v.banco.especialidades.find((e: { clinicaId: string }) => e.clinicaId !== 'comn');
+ expect(outra).toBeUndefined();
+ expect((await op(request, 'salvarProfissional', [{ ...nova, id: 'x-oncy', clinicaId: 'oncy' }], corpo.visao.revisao)).status()).toBe(400);
+ expect((await op(request, 'apagarTudo', [], corpo.visao.revisao)).status()).toBe(400);
+ expect((await op(request, 'salvarProfissional', [{ ...nova, horarios: [{ dia: 'Seg', inicio: '14:00', fim: '08:00' }] }], corpo.visao.revisao)).status()).toBe(400);
+ expect((await request.post('/api/operacoes', { data: { op: 'salvarProfissional', args: [nova], revisao: corpo.visao.revisao }, headers: { Origin: 'https://example.com' } })).status()).toBe(403);
+ // desfazer volta ao banco anterior
+ const desfeito = await request.post('/api/operacoes/desfazer', { data: { token: corpo.desfazer } });
+ expect(desfeito.status()).toBe(200);
+ expect((await desfeito.json()).visao.banco.profissionais.some((p: { id: string }) => p.id === nova.id)).toBe(false);
+ expect((await request.post('/api/operacoes/desfazer', { data: { token: corpo.desfazer } })).status()).toBe(409);
+});
+
+test('only the administrator downloads and restores backups, and cannot lock themselves out', async ({ request }) => {
+ await entrar(request, 'comercial');
+ expect((await request.get('/api/copia')).status()).toBe(403);
+ await entrar(request, 'administrador');
+ const copia = await request.get('/api/copia');
+ expect(copia.status()).toBe(200);
+ expect(copia.headers()['content-disposition']).toContain('attachment');
+ const banco = await copia.json();
+ expect(JSON.stringify(banco)).not.toContain('passwordHash');
+ const semMim = { ...banco, usuarios: banco.usuarios.map((u: { id: string; papel: string }) => u.id === 'administrador' ? { ...u, papel: 'comercial' } : u).concat([{ id: 'outro-adm', nome: 'Outro', login: 'outro.adm', papel: 'administrador', clinicas: [] }]) };
+ expect((await request.post('/api/copia', { data: { banco: semMim } })).status()).toBe(400);
+ expect((await request.post('/api/copia', { data: { banco: { versao: 1 } } })).status()).toBe(400);
+ const restaurado = await request.post('/api/copia', { data: { banco } });
+ expect(restaurado.status()).toBe(200);
+ expect((await restaurado.json()).visao.banco.clinicas).toHaveLength(banco.clinicas.length);
 });

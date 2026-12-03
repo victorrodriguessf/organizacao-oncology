@@ -18,9 +18,9 @@ npm start
 
 ## Por que a Vercel exige adaptação
 
-- `data/manual.json` é alterado em tempo de execução;
-- `data/auth.json` pode ser criado em tempo de execução;
-- sessões e limites de login vivem em `Map` no processo;
+- `data/banco.json` é alterado em tempo de execução;
+- `data/credenciais.json` é criado e alterado em tempo de execução (senhas novas, trocas e redefinições);
+- sessões, tokens de desfazer e limites de login vivem em `Map` no processo;
 - a trava de escrita depende de um único disco;
 - `express.static(dist)` não é a estratégia de assets da integração Express da Vercel;
 - o comportamento de HTTPS depende da configuração correta do proxy.
@@ -33,7 +33,7 @@ Em ambiente serverless, instâncias podem iniciar, encerrar e executar em parale
 
 É a menor mudança técnica. Use VM, container ou plataforma que ofereça processo Node persistente e volume durável. Ainda será necessário:
 
-- substituir `admin` / `admin`;
+- trocar a senha inicial `admin` / `admin` antes de expor o endereço (o sistema já exige a troca no primeiro acesso);
 - configurar proxy HTTPS e cookies seguros;
 - restringir acesso à aplicação e aos backups;
 - automatizar backup e monitoramento;
@@ -45,7 +45,7 @@ Em ambiente serverless, instâncias podem iniciar, encerrar e executar em parale
 Exige refatoração antes do deploy:
 
 1. mover `library.json` para armazenamento privado ou empacotá-lo apenas como fonte de leitura autorizada;
-2. mover `manual.json` para banco transacional;
+2. mover `banco.json` e `credenciais.json` para banco transacional;
 3. trocar sessões em memória por autenticação compatível com múltiplas instâncias;
 4. mover limitação de tentativas para armazenamento compartilhado;
 5. separar/exportar o Express no formato suportado;
@@ -61,7 +61,9 @@ Possíveis categorias de serviço são banco PostgreSQL gerenciado, provedor de 
 | Variável | Padrão | Uso |
 | --- | --- | --- |
 | `PORT` | `3000` | Porta HTTP |
-| `GUIDE_DATA_DIR` | `<raiz>/data` | Diretório de `manual.json`, backup e lock |
+| `GUIDE_DATA_DIR` | `<raiz>/data` (`<raiz>/data-demo` na demonstração) | Diretório de `banco.json`, `credenciais.json`, backup e trava |
+| `GUIDE_LIBRARY` | `<raiz>/data/library.json` | Planilha extraída usada na primeira execução e na sincronização |
+| `GUIDE_DEMO` | — | `1` liga a demonstração com dados fictícios (`npm run demo`) |
 
 Não há suporte atual a usuário, senha ou segredo JWT via variável de ambiente.
 
@@ -71,9 +73,9 @@ Não há suporte atual a usuário, senha ou segredo JWT via variável de ambient
 - [ ] Definir armazenamento persistente e testar restauração.
 - [ ] Garantir sessões e rate limit entre instâncias.
 - [ ] Configurar HTTPS, `trust proxy` e cookie `Secure` corretamente.
-- [ ] Definir permissões por pessoa; hoje existe apenas um administrador compartilhado.
+- [ ] Criar uma conta por pessoa, com o menor papel necessário, e remover contas sem uso.
 - [ ] Definir logs sem dados pessoais ou segredos.
 - [ ] Implementar monitoramento e alertas.
 - [ ] Rever proteção de dados e contratos dos fornecedores.
-- [ ] Executar `npm test`, `npm run lint`, `npm run build` e `npm run test:e2e`.
+- [ ] Executar `npm test`, `npm run test:regras`, `npm run lint`, `npm run build` e `npm run test:e2e`.
 - [ ] Fazer teste de aceite com dados não produtivos.

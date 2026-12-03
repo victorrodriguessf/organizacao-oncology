@@ -9,9 +9,12 @@
     "dev": "tsx server.ts",
     "build": "tsc --noEmit && vite build",
     "start": "tsx server.ts --production",
+    "demo": "tsx scripts/demo.ts",
     "lint": "tsc --noEmit",
     "extract": "python3 scripts/extract_workbook.py",
+    "sincronizar": "tsx scripts/sincronizar-planilha.ts",
     "test": "python3 -m unittest discover -s tests -p 'test_*.py'",
+    "test:regras": "tsx tests/regras.check.mjs && tsx tests/planilha.check.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

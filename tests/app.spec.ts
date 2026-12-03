@@ -1,97 +1,138 @@
 // Copyright © 2026 Victor Rodrigues (@victorrodriguessf). Consulte LICENSE.
-import { test, expect } from '@playwright/test';
+// Fluxos de tela do guia por clínica, na instalação de demonstração.
+import { test, expect, type Page } from '@playwright/test';
 
-test.beforeEach(async ({ context }) => {
- const response = await context.request.post('/api/auth/login', { data: { username: 'admin', password: 'admin' } });
- expect(response.ok()).toBe(true);
+const entrar = async (page: Page, login: string, destino = '/') => {
+ await page.goto(destino);
+ await page.getByLabel('Login', { exact: true }).fill(login); await page.getByLabel('Senha', { exact: true }).fill('demo');
+ await page.getByRole('button', { name: 'Acessar base de dados' }).click();
+};
+const semEstouro = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+const busca = (page: Page) => page.getByRole('searchbox', { name: /Buscar por médico/ }).or(page.getByLabel(/Buscar por médico/)).first();
+
+test('home lists the units by organization with the authorship credit', async ({ page }) => {
+ await entrar(page, 'administrador');
+ await expect(page.getByRole('heading', { name: /Pessoas que cuidam/ })).toBeVisible();
+ await expect(page.getByText('Victor Rodrigues').first()).toBeVisible();
+ expect(await page.locator('.unit-tile').count()).toBeGreaterThanOrEqual(5);
+ await page.locator('.unit-tile', { hasText: 'COMN' }).first().click();
+ await expect(page).toHaveURL(/\/unidades\/comn$/);
+ await expect(page.getByRole('heading', { name: 'COMN', exact: true })).toBeVisible();
 });
 
-test('unit to specialty to doctor shows only unit-specific information', async ({ page }) => {
- const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
- await page.goto('/');
- await expect(page.getByRole('heading', { name: /Pessoas que cuidam.*Informações que conectam/ })).toBeVisible();
- await expect(page.getByText('Desenvolvido originalmente por')).toBeVisible();
- await expect(page.getByRole('link', { name: 'Victor Rodrigues · @victorrodriguessf' })).toHaveAttribute('href', 'https://github.com/victorrodriguessf');
- await expect(page.locator('.unit-tile')).toHaveCount(5);
- await page.locator('.unit-tile').filter({ hasText: 'Clínica de Oncologia e Mastologia' }).click();
- await expect(page.getByRole('heading', { name: 'Clínica de Oncologia e Mastologia' })).toBeVisible();
- await expect(page.getByRole('tab', { name: 'Especialidades' })).toHaveAttribute('aria-selected', 'true');
- await page.getByLabel('Buscar nesta unidade').fill('Oncologia Clínica');
- await page.getByRole('link', { name: /Oncologia Clínica.*profissionais/ }).first().click();
- await expect(page.getByRole('heading', { name: 'Oncologia Clínica' })).toBeVisible();
- await page.locator('.person-card').first().click();
- await expect(page.getByRole('heading', { name: 'Convênios atendidos' })).toBeVisible();
- await expect(page.getByRole('heading', { name: 'Dias de atendimento' })).toBeVisible();
- await expect(page.getByText('Informações de COMN')).toBeVisible();
- await page.getByText(/Versões clínicas nas abas da planilha/).click();
- await expect(page.locator('.source-version').first()).toBeVisible();
- expect(errors).toEqual([]);
+test('search: tabs, exam panel, did-you-mean and the call bar', async ({ page }) => {
+ await entrar(page, 'coordenador-comn', '/unidades/comn');
+ await busca(page).fill('mamo');
+ await expect(page).toHaveURL(/q=mamo/);
+ await page.getByText('Mamografia Digital').first().click();
+ await expect(page).toHaveURL(/exame=/);
+ const painel = page.getByRole('dialog');
+ await expect(painel).toContainText('Mamografia Digital');
+ await page.keyboard.press('Escape');
+ await expect(page).not.toHaveURL(/exame=/);
+ await busca(page).fill('asefas');
+ await page.getByRole('button', { name: /Você quis dizer “Assefaz”/ }).click();
+ await expect(busca(page)).toHaveValue('Assefaz');
+ await busca(page).fill('unimed interc');
+ await page.getByText('Unimed Intercâmbio').first().click();
+ const ligacao = page.getByRole('region', { name: 'Ligação atual' });
+ await expect(ligacao).toContainText('Unimed Intercâmbio');
+ await ligacao.getByRole('button', { name: 'Nova ligação' }).click();
+ await expect(ligacao).toHaveCount(0);
 });
 
-test('admin creates and updates a professional, with changes surviving reload', async ({ page, context }) => {
- const registration = String(Date.now()).slice(-10);
- await page.goto('/unidades/CSM');
- await page.getByRole('button', { name: 'Cadastrar profissional' }).last().click();
- await expect(page.getByRole('dialog')).toBeVisible();
- await page.getByLabel('Nome completo').fill('Dra. Exemplo Integração');
- await page.getByLabel('Número do registro').fill(registration);
- await page.getByLabel('UF do registro').selectOption('RN');
- await page.getByLabel('Especialidades do vínculo 1').fill('Mastologia');
- await page.getByLabel('Convênios do vínculo 1').fill('Convênio Teste');
- await page.getByRole('button', { name: 'Adicionar horário' }).click();
- await page.getByLabel('Dias do horário 1, vínculo 1').fill('Segunda-feira');
- await page.getByLabel('Turno do horário 1, vínculo 1').fill('Manhã');
- await page.getByRole('button', { name: 'Salvar cadastro' }).click();
- await expect(page.getByRole('dialog')).not.toBeVisible();
- await expect(page.getByRole('status')).toContainText('Cadastro salvo');
- await page.getByLabel('Buscar nesta unidade').fill('Mastologia');
- await page.getByRole('link', { name: /Mastologia.*profissionais/ }).first().click();
- await page.getByLabel('Buscar nesta unidade').fill('Exemplo Integração');
- await page.locator('.person-card').filter({ hasText: 'Exemplo Integração' }).click();
- await expect(page.getByText('Convênio Teste')).toBeVisible();
- await expect(page.getByText('Segunda-feira')).toBeVisible();
- await page.getByRole('button', { name: 'Editar profissional' }).click();
- await page.getByLabel('Nome completo').fill('Dra. Exemplo Atualizada');
- await page.getByRole('button', { name: 'Salvar cadastro' }).click();
- await page.reload();
- await expect(page.getByRole('heading', { name: 'Dra. Exemplo Atualizada' })).toBeVisible();
- const data = await (await context.request.get('/api/guide')).json();
- expect(data.professionals.some((p: { registration: string; name: string }) => p.registration === registration && p.name === 'Dra. Exemplo Atualizada')).toBe(true);
+test('professional record: copy, inline notes and undo', async ({ page, context }) => {
+ await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+ await entrar(page, 'coordenador-comn', '/unidades/comn/especialidades');
+ await page.getByText(/TERESA CRISTINA/i).first().click();
+ await expect(page).toHaveURL(/\/unidades\/comn\/profissionais\//);
+ await page.getByRole('button', { name: 'Copiar ficha' }).click();
+ await expect(page.getByRole('status')).toContainText(/copiad/i);
+ const painel = page.locator('.panel', { has: page.getByRole('heading', { name: 'Observações' }) });
+ await painel.getByRole('button', { name: 'Editar' }).click();
+ await painel.getByPlaceholder(/Encaixes, preferências/).fill('Nota de teste E2E');
+ await painel.getByRole('button', { name: 'Salvar' }).click();
+ await expect(page.getByText('Nota de teste E2E').first()).toBeVisible();
+ await page.getByRole('button', { name: 'Desfazer' }).click();
+ await expect(page.getByRole('status')).toContainText('Alteração desfeita');
 });
 
-test('exams are explicitly assigned to a unit and can be edited', async ({ page }) => {
- await page.goto('/unidades/COMN?aba=exames');
- await expect(page.getByRole('tab', { name: 'Exames' })).toHaveAttribute('aria-selected', 'true');
- await page.getByRole('button', { name: 'Cadastrar exame' }).first().click();
- await page.getByLabel('Nome do exame').fill('Exame de integração');
- await page.getByLabel('Código').fill('TEST001');
- await page.getByRole('button', { name: 'Salvar cadastro' }).click();
- await expect(page.getByRole('dialog')).not.toBeVisible();
- await expect(page.getByRole('link', { name: /Exame de integração/ })).toBeVisible();
- await page.getByRole('link', { name: /Exame de integração/ }).click();
- await expect(page.getByRole('heading', { name: 'Exame de integração' })).toBeVisible();
- await page.getByRole('button', { name: 'Editar exame' }).click();
- await page.getByLabel('Informações do exame').fill('Informação revisada');
- await page.getByRole('button', { name: 'Salvar cadastro' }).click();
- await page.reload();
- await expect(page.getByText('Informação revisada')).toBeVisible();
- await page.goto('/unidades/CSM?aba=exames');
- await expect(page.getByText('Exame de integração')).toHaveCount(0);
+test('create a professional from the Cadastrar menu', async ({ page }) => {
+ await entrar(page, 'coordenador-comn', '/unidades/comn');
+ await page.getByRole('button', { name: 'Cadastrar' }).click();
+ await page.getByRole('menuitem', { name: 'Profissional' }).click();
+ const d = page.getByRole('dialog');
+ await d.getByLabel('Nome completo').fill('Dra. Teste Playwright');
+ await d.getByLabel('Número do registro').fill(String(Date.now()).slice(-7));
+ const uf = d.getByLabel('UF do registro'); if (await uf.evaluate(e => e.tagName) === 'SELECT') await uf.selectOption('RN'); else await uf.fill('RN');
+ await d.getByRole('button', { name: 'Salvar cadastro' }).click();
+ await expect(page.getByRole('status')).toContainText('Profissional cadastrado');
+ await expect(page.getByText('Dra. Teste Playwright').first()).toBeVisible();
 });
 
-test('CNPJ can be maintained per existing unit; mobile layout has no overflow', async ({ page }) => {
- await page.goto('/unidades/CSM');
- await page.getByRole('button', { name: 'Dados da unidade' }).click();
- await page.getByLabel('CNPJ').fill('12.345.678/0001-90');
- await page.getByLabel('Razão social').fill('Clínica São Marcos Ltda');
- await page.getByRole('button', { name: 'Salvar cadastro' }).click();
- await expect(page.getByText('12.345.678/0001-90')).toBeVisible();
+test('insurer page: kanban, general notes and clinical staff', async ({ page }) => {
+ await entrar(page, 'coordenador-comn', '/unidades/comn/convenios');
+ await page.getByText('Assefaz').first().click();
+ await expect(page.getByRole('heading', { name: 'Redes cadastradas' })).toBeVisible();
+ await expect(page.getByText('Unimed Intercâmbio').first()).toBeVisible();
+ await page.getByRole('button', { name: 'Adicionar' }).click();
+ await page.getByPlaceholder(/Biópsia: apenas autorização/).fill('Observação E2E');
+ await page.locator('.add-note').getByRole('button', { name: 'Salvar' }).click();
+ await expect(page.getByText('Observação E2E')).toBeVisible();
+ await page.getByRole('tab', { name: 'Corpo clínico e exames' }).click();
+ await expect(page.getByRole('heading', { name: 'Exames cobertos nesta rede' })).toBeVisible();
+});
+
+test('import pasted networks into an insurer', async ({ page }) => {
+ await entrar(page, 'coordenador-comn', '/unidades/comn/importar');
+ await expect(page.getByRole('heading', { name: 'Importar redes' })).toBeVisible();
+ await page.getByRole('button', { name: /^Convênio:/ }).click();
+ await page.getByRole('option', { name: /Amil/ }).first().click();
+ await page.getByLabel('Dados da planilha').fill('Ouro\nPrata');
+ await page.getByRole('button', { name: /^Importar 2 / }).click();
+ await expect(page).toHaveURL(/\/convenios\//);
+ await expect(page.getByText('Ouro').first()).toBeVisible();
+ await expect(page.getByText('Prata').first()).toBeVisible();
+});
+
+test('reception goes straight to its unit and cannot edit', async ({ page }) => {
+ await entrar(page, 'recepcao-comn');
+ await expect(page).toHaveURL(/\/unidades\/comn$/);
+ await expect(page.getByRole('button', { name: 'Cadastrar' })).toHaveCount(0);
+ await expect(page.getByRole('navigation', { name: 'Conteúdo da unidade' }).getByText('Importar')).toHaveCount(0);
+});
+
+test('administrator manages users and units', async ({ page }) => {
+ await entrar(page, 'administrador', '/usuarios');
+ await expect(page.getByRole('heading', { name: 'Usuários', exact: true })).toBeVisible();
+ await page.getByRole('button', { name: 'Usuário', exact: true }).click();
+ const d = page.getByRole('dialog');
+ await d.getByLabel('Nome', { exact: true }).fill('Recepção E2E');
+ await d.getByLabel(/^Login/).fill('recepcao.e2e');
+ await d.getByLabel('Senha inicial').fill('senha-forte-123');
+ await d.locator('.check-pill', { hasText: 'COMN' }).first().click();
+ await d.getByRole('button', { name: /^Salvar/ }).click();
+ await expect(page.getByText('recepcao.e2e')).toBeVisible();
+
+ await page.goto('/clinicas');
+ await expect(page.getByRole('heading', { name: 'Gerenciar unidades' })).toBeVisible();
+ await page.getByRole('button', { name: 'Editar' }).last().click();
+ const c = page.getByRole('dialog');
+ await expect(c).toContainText('Editar clínica');
+ await c.getByLabel(/^CNPJ/).fill('12345678000190');
+ await c.getByRole('button', { name: 'Salvar cadastro' }).click();
+ await expect(c.getByLabel('Razão social')).toBeFocused(); // CNPJ sem razão social não passa
+ await c.getByLabel('Razão social').fill('Clínica de Teste Ltda.');
+ await c.getByRole('button', { name: 'Salvar cadastro' }).click();
+ await expect(c).toHaveCount(0);
+ await expect(page.getByText(/12\.345\.678\/0001-90|Clínica de Teste Ltda/).first()).toBeVisible();
+});
+
+test('main screens fit a phone', async ({ page }) => {
  await page.setViewportSize({ width: 390, height: 844 });
- await page.goto('/');
- await expect(page.locator('.unit-tile')).toHaveCount(5);
- expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
- await page.waitForTimeout(900);
- await page.screenshot({ path: 'test-results/guide-mobile.png', fullPage: true });
- await page.setViewportSize({ width: 1440, height: 1000 });
- await page.screenshot({ path: 'test-results/guide-desktop.png', fullPage: true });
+ await entrar(page, 'administrador');
+ await expect(page.getByRole('heading', { name: /Pessoas que cuidam/ })).toBeVisible(); await semEstouro(page);
+ for (const rota of ['/unidades/comn', '/unidades/comn/especialidades', '/unidades/comn/convenios', '/unidades/comn/exames', '/clinicas', '/usuarios']) {
+  await page.goto(rota); await page.waitForLoadState('networkidle'); await semEstouro(page);
+ }
 });

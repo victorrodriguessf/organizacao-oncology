@@ -9,3 +9,29 @@ Copyright © 2026 Victor Rodrigues.
 O software pode ser mantido e modificado nos termos do arquivo [LICENSE](LICENSE). Toda versão, continuação ou derivação deve preservar o crédito de autoria original.
 
 Este aviso refere-se ao código, à documentação e aos elementos originais do software. Dados, planilhas, marcas, nomes e logotipos pertencem aos seus respectivos titulares e não são abrangidos por este aviso.
+
+## Alterações relevantes e seus autores
+
+Em atendimento ao item 3(e) do [LICENSE](LICENSE), as alterações abaixo estão identificadas separadamente. Elas **não** são de autoria de Victor Rodrigues.
+
+### Funcionalidades de guia comercial
+
+Incorporadas a partir de código de terceiro, com autorização do respectivo autor, que dispensou a menção ao seu nome. Foram adaptadas à stack, ao servidor e à identidade visual deste projeto:
+
+- modelo de dados por clínica (organizações, clínicas, especialidades, convênios com redes e planos, exames e profissionais) e regras de atendimento (`src/lib/modelo.ts`, `src/lib/regras.ts`, `src/lib/repositorio.ts`, `src/lib/validar.ts`);
+- papéis Administrador, Comercial, Coordenador, Central e Recepção, com observações internas ocultas para a Recepção (`src/lib/permissoes.ts`);
+- busca tolerante a erros com "Você quis dizer", abas de resultado e busca na URL;
+- plano do paciente na faixa "Ligação atual" e "Nova ligação";
+- quadro de redes por convênio, observações gerais, corpo clínico e exames por rede;
+- painel lateral do exame com preparo, cobertura e profissionais;
+- ficha do profissional com checadores de convênio, restrições, divergências e "Copiar ficha";
+- desfazer alterações;
+- importação de redes coladas ou por CSV (`src/lib/importar.ts`);
+- cópia de segurança e restauração;
+- gestão de organizações, unidades e usuários;
+- logos em WebP (`public/logos/*.webp`) e os dados fictícios da demonstração (`src/lib/semente.ts`);
+- testes de regras (`tests/regras.check.mjs`, adaptados do original).
+
+### Integração nesta base
+
+A adaptação foi feita sob a direção de Victor Rodrigues, com auxílio do Claude (Anthropic). Ela inclui a persistência no servidor (`store.ts`, `api.ts`), as contas individuais (`auth.ts`), a conversão e sincronização da planilha (`src/lib/planilha.ts`, `scripts/sincronizar-planilha.ts`), o modo de demonstração e as telas reescritas em React Router com o CSS deste projeto (`src/paginas/`, `src/guia.css`).

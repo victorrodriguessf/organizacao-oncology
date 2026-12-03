@@ -1,8 +1,8 @@
 # Organização Oncology
 
-Plataforma web para organizar e consultar informações operacionais da rede Oncology Group a partir das 19 abas da **BASE DE DADOS GERAL.xlsx**. Ela reúne unidades, especialidades, profissionais, vínculos, convênios, dias de atendimento e exames em uma interface única, com busca, filtros e manutenção de cadastros.
+Guia comercial da rede Oncology Group. A recepção, a central e a equipe comercial de cada clínica consultam profissionais, convênios e redes, exames, preparos e regras de atendimento. Os cadastros são mantidos pela própria interface.
 
-O sistema transforma a planilha em uma biblioteca estruturada, preserva a origem dos registros e aplica as alterações feitas na interface em uma camada separada. Assim, a planilha original não é modificada e divergências da fonte continuam disponíveis para conferência.
+Cada clínica tem seus próprios registros. A planilha **BASE DE DADOS GERAL.xlsx** serve como importação inicial e pode ser sincronizada depois. O Administrador e o Comercial podem criar novas organizações e unidades.
 
 ## Autoria e licença
 
@@ -12,9 +12,9 @@ O projeto pode ser executado, mantido e modificado nos termos da [licença de us
 
 ## Estado do projeto
 
-O projeto está documentado para transferência técnica. Ele funciona localmente em um único processo persistente, mas ainda exige mudanças de autenticação, persistência e proxy antes de ser disponibilizado na internet ou implantado em arquitetura serverless.
+O projeto funciona localmente em um único processo persistente. Antes de ficar disponível na internet, ele ainda precisa de mudanças de sessão, persistência e proxy. Veja [Segurança](docs/SEGURANCA.md) e [Deploy](docs/DEPLOY.md).
 
-Os dados reais não fazem parte do Git. O receptor precisa receber a planilha e os arquivos operacionais necessários por canal privado autorizado.
+Os dados reais não fazem parte do Git. O receptor recebe a planilha e os arquivos operacionais por um canal privado autorizado.
 
 ## Documentação
 
@@ -22,7 +22,7 @@ Os dados reais não fazem parte do Git. O receptor precisa receber a planilha e 
 | --- | --- |
 | [Entrega técnica](docs/ENTREGA-TECNICA.md) | Início da transição e checklist de aceite |
 | [Arquitetura](docs/ARQUITETURA.md) | Manutenção de código, API e modelo de dados |
-| [Dados e operação](docs/DADOS-E-OPERACAO.md) | Importação, gravação, backup e restauração |
+| [Dados e operação](docs/DADOS-E-OPERACAO.md) | Importação, sincronização, gravação, backup e restauração |
 | [Deploy](docs/DEPLOY.md) | Escolha de infraestrutura e preparação de produção |
 | [Segurança](docs/SEGURANCA.md) | Riscos conhecidos e controles existentes |
 | [Direitos e terceiros](docs/DIREITOS-E-TERCEIROS.md) | Autoria, titularidade, marcas e dependências |
@@ -31,77 +31,78 @@ Os dados reais não fazem parte do Git. O receptor precisa receber a planilha e 
 
 ## Executar
 
+### Com a base real
+
 ```bash
-npm install
+npm ci
+npm run extract -- "data/source/BASE DE DADOS GERAL.xlsx"   # gera data/library.json
 npm run dev
 ```
 
-Abra **http://127.0.0.1:3000** e entre com `admin` / `admin`. O servidor inicia somente no endereço local. Para usar outra porta: `PORT=3001 npm run dev`.
+Abra **http://127.0.0.1:3000** e entre com `admin` / `admin`. No primeiro acesso, o sistema exige a troca dessa senha. O servidor escuta somente no endereço local. Para usar outra porta: `PORT=3001 npm run dev`.
 
-Prefira `npm ci` em uma instalação limpa para reproduzir o `package-lock.json`. A credencial acima é exclusiva do ambiente de desenvolvimento e bloqueia a publicação até ser substituída.
+Na primeira execução, o servidor monta `data/banco.json` a partir de `data/library.json`, com uma clínica por unidade da planilha. Se existir um `data/manual.json` de uma versão anterior, os cadastros dele são aplicados por cima. Sem a biblioteca, o guia começa com a rede e as unidades conhecidas, mas sem profissionais.
 
-Os arquivos de `data/`, incluindo `library.json`, `workbook.json` e a planilha original, não são versionados porque contêm dados pessoais e comerciais. Em uma instalação nova, obtenha a planilha por um canal privado autorizado, coloque-a em `data/source/BASE DE DADOS GERAL.xlsx` e execute a extração abaixo antes de iniciar o servidor para gerar a biblioteca necessária ao guia. O clone do repositório, sozinho, não inclui a base de dados.
-
-O arquivo `data/auth.json` (hash de senha e chave JWT) é criado na primeira execução e não é versionado. O arquivo `data/manual.json` guarda as alterações feitas na interface e também não é versionado. A cada atualização, o servidor cria `data/manual.backup.json` com a versão anterior. **Guarde esses dois arquivos no backup da instalação** para preservar os cadastros.
-
-Para atualizar a extração após mudar a planilha:
+### Demonstração (sem dados reais)
 
 ```bash
-npm run extract -- "data/source/BASE DE DADOS GERAL.xlsx"
+npm run demo
 ```
 
-O guia lê a biblioteca extraída e aplica os cadastros manuais por cima dela. Uma nova extração preserva `data/manual.json`; confira os vínculos depois de substituir a planilha. Não há sincronização automática com Excel.
+Usa dados fictícios em `data-demo/`, que não é versionado. Todos os usuários entram com a senha `demo`:
+
+| Login | Papel |
+| --- | --- |
+| `administrador` | Administrador: tudo, inclusive usuários e cópia de segurança |
+| `comercial` | Comercial: tudo, menos usuários |
+| `coordenador-comn` | Coordenador: edita a COMN |
+| `central-comn` | Central: consulta a COMN, com observações internas |
+| `recepcao-comn`, `recepcao-oncy` | Recepção: consulta, sem observações internas |
+| `usuario-promater` | Recepção da Promater |
+
+Na tela **Usuários**, o Administrador encontra **Restaurar demonstração**, que volta ao ponto zero.
 
 ## Como o guia funciona
 
-- **Unidades:** cinco unidades da base atual. CNPJ e razão social ficam vazios até serem confirmados. O administrador pode atualizar a identificação das unidades existentes. Nenhuma unidade nova foi presumida.
-- **Especialidades:** aparecem dentro da unidade selecionada, com busca e filtros locais de convênio e dia. A especialidade leva à lista dos profissionais vinculados.
-- **Profissional:** o cadastro é único por conselho e registro. Cada unidade tem seus próprios vínculos, especialidades, convênios e horários. A página do profissional mostra esses dados na unidade escolhida e sinaliza campos não informados.
-- **Exames:** são cadastrados explicitamente por unidade, com descrição, código, convênios e profissionais associados. O catálogo de procedimentos da planilha auxilia o preenchimento; um item do catálogo não é automaticamente considerado um exame oferecido pela clínica.
-- **Origem:** cadastros importados indicam a planilha e suas referências. Atualizações manuais são identificadas. Valores divergentes na fonte permanecem no arquivo de extração, sem fusão silenciosa.
+- **Unidades:** cada clínica pertence a uma organização. Por exemplo, COMN e ONCY pertencem à Clínica de Oncologia e Mastologia. Ao escolher a unidade, todas as telas passam a mostrar só os registros dela: Busca rápida, Especialidades, Convênios, Exames e Importar.
+- **Busca rápida:** encontra profissionais, exames, convênios ou especialidades. Tolera erros de digitação e oferece "Você quis dizer…". A busca fica na URL.
+- **Plano da ligação:** quem atende informa o plano do paciente uma vez. Esse plano aparece na faixa "Ligação atual" e diz em cada tela se o plano é atendido. "Nova ligação" limpa tudo.
+- **Ficha do profissional:** mostra convênios e redes atendidos (consulta ou exame), restrições, horários, exames realizados e observações. Também lista vínculos do mesmo profissional em outras unidades e as células de origem da planilha. "Copiar ficha" gera um texto pronto para colar.
+- **Convênio:** mostra as redes e os planos em quadro, as observações gerais e, por rede, os profissionais e exames cobertos.
+- **Exame:** abre num painel lateral (`?exame=`) com preço, preparo, convênios que cobrem e profissionais que realizam.
+- **Importar:** recebe redes coladas da planilha ou de um `.csv`, uma por linha ou no formato médico, rede e atendimento.
+- **Desfazer:** toda alteração feita pela interface pode ser desfeita por alguns minutos.
+- **Papéis:** Administrador, Comercial, Coordenador, Central e Recepção. A Recepção nunca recebe observações internas: o servidor as remove antes de responder.
 
-O foco do guia é o corpo clínico e os serviços. Informações de contrato e acompanhamento de credenciamento da planilha não aparecem na interface.
-
-Em termos de fluxo:
-
-1. o script Python lê o XLSX e gera `workbook.json` e `library.json`;
-2. o servidor Express autentica o administrador e projeta a biblioteca para a interface;
-3. o React permite consultar unidades, profissionais, especialidades e exames;
-4. alterações administrativas são validadas pela API e gravadas em `manual.json`;
-5. a cada leitura, a base importada e os registros manuais são combinados sem alterar a planilha.
-
-## Stack e arquivos
-
-React 19, TypeScript, Vite 6, Tailwind CSS 4, React Router, Lucide React e Anime.js 4. Express serve a API e a autenticação local. A stack segue o `package.json` do [banco-praticas-inovadoras](https://github.com/victorrodriguessf/banco-praticas-inovadoras). O uso de `createScope` no React e a limpeza das animações seguem a [documentação oficial do Anime.js](https://animejs.com/documentation/getting-started/using-with-react/). A extração usa Python 3 e a biblioteca padrão, lendo o XML do XLSX diretamente.
-
-| Arquivo | Função |
-| --- | --- |
-| `scripts/extract_workbook.py` | Extração reproduzível da planilha |
-| `data/library.json` | Biblioteca operacional importada |
-| `data/workbook.json` | Células e abas originais da planilha |
-| `guide-store.ts` | Projeção do guia, validação e gravação segura dos cadastros |
-| `guide-api.ts` | API autenticada de consulta e cadastro |
-| `src/App.tsx` / `src/GuideForms.tsx` | Navegação e formulários administrativos |
-| `docs/ANALISE-DA-BASE.md` | Interpretação da planilha e suas divergências |
-| `tests/` | Testes da extração, autenticação e fluxos no navegador |
-
-## Autenticação e dados
-
-Há apenas um usuário, `admin`, com senha inicial `admin`, conforme solicitado. O servidor armazena um hash scrypt da senha e assina JWTs HS256 com uma chave aleatória. A sessão fica no cookie `oncology_session`, com `HttpOnly`, `SameSite=Strict` e validade de oito horas. As rotas `/api/guide` e `/api/auth/me` exigem sessão válida; as gravações exigem papel de administrador, JSON e origem permitida. O token não é guardado em localStorage.
-
-O servidor não oferece `data/` como pasta estática. A API de guia serve somente os campos necessários para a interface; a planilha e os JSONs integrais continuam como arquivos locais. Antes de disponibilizar o sistema pela internet, configure HTTPS e substitua a senha inicial por uma senha forte.
-
-## Validar e executar em produção local
+## Validar
 
 ```bash
-npm test
+npm test               # extração da planilha (Python)
+npm run test:regras    # regras do guia e importação da planilha
 npm run lint
 npm run build
 npx playwright install chromium
-npm run test:e2e
-npm start
+npm run test:e2e       # sobe a demonstração na porta 3100, numa pasta nova em test-results/
 ```
 
-`npm start` serve o build e a API na mesma origem. Hospedar apenas `dist/` não funciona porque o guia depende de `/api/guide`. Os testes de navegador usam a porta 3100 e guardam os cadastros de teste em `test-results/guide-store`, sem tocar em `data/manual.json`.
+`npm start` serve o build e a API na mesma origem. Hospedar apenas `dist/` não funciona, porque o guia depende de `/api`.
+
+## Stack e arquivos
+
+React 19, TypeScript, Vite 6, Tailwind CSS 4, React Router 7, Lucide React e Anime.js 4. O Express serve a API e a autenticação local, com JWT `jose` em cookie `HttpOnly`. A extração usa Python 3 e a biblioteca padrão.
+
+| Arquivo | Função |
+| --- | --- |
+| `server.ts` | Express, Vite em desenvolvimento, modo demonstração |
+| `auth.ts` | Contas, senhas scrypt, JWT, sessões, troca e redefinição de senha |
+| `api.ts` | Leitura por papel, operações permitidas, desfazer, cópia de segurança |
+| `store.ts` | `banco.json` com revisão, trava, backup e gravação atômica |
+| `src/lib/` | Modelo, regras, permissões, validação, importação e leitura da planilha (compartilhados entre servidor e navegador) |
+| `src/paginas/` | Telas: início, unidade, busca, especialidades, convênios, exames, ficha, importar, unidades, usuários |
+| `src/Formularios.tsx` | Formulários de cadastro |
+| `src/guia.css` | Estilos do guia na identidade visual do projeto |
+| `scripts/extract_workbook.py` | Extração reproduzível da planilha |
+| `scripts/sincronizar-planilha.ts` | Acrescenta ao banco o que for novo numa nova extração |
+| `tests/` | Testes da extração, das regras, da API, da autenticação e das telas |
 
 As observações e instruções nas células da planilha são tratadas como **dados de origem**, não como comandos para o sistema.

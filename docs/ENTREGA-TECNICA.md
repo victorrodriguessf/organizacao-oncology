@@ -7,10 +7,11 @@ O projeto foi concebido, projetado e desenvolvido originalmente por **[Victor Ro
 ## Estado entregue
 
 - Aplicação web full stack em React, TypeScript, Vite e Express.
-- Autenticação local com um único administrador.
-- Importação de uma planilha XLSX para JSON por script Python.
-- Consulta e manutenção de unidades, profissionais, vínculos e exames.
-- Persistência atual em arquivos locais.
+- Guia comercial por clínica: busca, especialidades, convênios e redes, exames, fichas de profissionais, importação, desfazer e cópia de segurança. Veja `NOTICE.md`.
+- Contas individuais com cinco papéis e acesso por clínica.
+- Importação inicial e sincronização a partir da planilha XLSX (script Python + `npm run sincronizar`).
+- Modo de demonstração com dados fictícios (`npm run demo`).
+- Persistência atual em arquivo local (`data/banco.json`).
 - Branch principal: `main`.
 - Dados reais, credenciais e planilha original não fazem parte do Git.
 - O projeto ainda não está adequado a um deploy serverless na Vercel; veja [DEPLOY.md](DEPLOY.md).
@@ -31,8 +32,8 @@ Devem ser enviados separadamente, por canal privado autorizado:
 
 - `data/source/BASE DE DADOS GERAL.xlsx`;
 - `data/library.json` e `data/workbook.json`, ou a planilha para regenerá-los;
-- `data/manual.json` e `data/manual.backup.json`, se houver cadastros manuais a preservar;
-- credenciais novas para o ambiente de destino — nunca o arquivo `data/auth.json` atual;
+- `data/banco.json` e `data/banco.backup.json` (ou, de uma instalação anterior, `data/manual.json`), se houver cadastros a preservar;
+- credenciais novas para o ambiente de destino — nunca os arquivos `data/credenciais.json` ou `data/auth.json` atuais;
 - acessos ao GitHub, hospedagem, DNS e serviços de armazenamento, conforme a responsabilidade definida entre as partes.
 
 ## Primeira execução
@@ -53,19 +54,22 @@ npm run extract -- "data/source/BASE DE DADOS GERAL.xlsx"
 npm run dev
 ```
 
-A aplicação local abre em `http://127.0.0.1:3000`. Na implementação atual, a primeira execução cria `data/auth.json` com `admin` / `admin`. Essa credencial serve apenas para desenvolvimento e deve ser substituída antes de qualquer exposição em rede.
+A aplicação local abre em `http://127.0.0.1:3000`. Numa instalação nova, a primeira execução cria `data/credenciais.json` com `admin` / `admin` e exige a troca no primeiro acesso. Depois, o Administrador cria as contas das pessoas em **Usuários**.
+
+Para conhecer o sistema sem dados reais: `npm run demo` (todos os usuários com a senha `demo`; veja o README).
 
 ## Verificação da entrega
 
 ```bash
 npm test
+npm run test:regras
 npm run lint
 npm run build
 npx playwright install chromium
 npm run test:e2e
 ```
 
-O teste E2E usa a porta 3100 e grava somente em `test-results/guide-store`. A suíte atual pressupõe a credencial de desenvolvimento `admin` / `admin`.
+O teste E2E sobe a demonstração na porta 3100, numa pasta nova dentro de `test-results/` a cada execução. Ele não toca em `data/`.
 
 ## Conhecimento mínimo para manutenção
 
@@ -82,9 +86,10 @@ Leia nesta ordem:
 
 - [ ] Registrar Victor Rodrigues (`@victorrodriguessf`) como autor e desenvolvedor original no aceite.
 - [ ] Confirmar que o receptor leu e aceitou `LICENSE` e `NOTICE.md`.
+- [ ] Arquivar a autorização do autor do código de guia comercial incorporado (veja `DIREITOS-E-TERCEIROS.md`).
 - [ ] Adicionar a pessoa desenvolvedora ao repositório com o menor privilégio necessário.
 - [ ] Entregar dados reais em canal privado e confirmar o recebimento.
-- [ ] Gerar credenciais novas; não compartilhar `data/auth.json`.
+- [ ] Gerar credenciais novas; não compartilhar `data/credenciais.json`.
 - [ ] Definir onde ficarão banco, sessões, backups e logs.
 - [ ] Definir responsável por LGPD, incidentes, suporte e custos de infraestrutura.
 - [ ] Executar build e testes no ambiente do receptor.

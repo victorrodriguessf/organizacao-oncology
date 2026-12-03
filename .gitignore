@@ -2,6 +2,7 @@ node_modules/
 dist/
 # Dados operacionais, planilhas e credenciais devem permanecer fora do Git.
 /data/
+/data-demo/
 *.xlsx
 .env*
 !.env.example
