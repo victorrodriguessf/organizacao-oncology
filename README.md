@@ -24,7 +24,7 @@ Essas atividades podem ser feitas diretamente ou por prestadores contratados. A 
 - na documentação e nos repositórios;
 - em apresentações, divulgação e treinamentos que mostrem o sistema.
 
-O crédito deve trazer este texto, com link para o perfil do autor:
+O crédito já aparece no rodapé de todas as telas, na janela **Sobre o sistema** do menu do usuário, junto com a licença completa, e na meta tag `author` do HTML. Ele deve trazer este texto, com link para o perfil do autor:
 
 > Desenvolvido originalmente por Victor Rodrigues ([@victorrodriguessf](https://github.com/victorrodriguessf)).
 

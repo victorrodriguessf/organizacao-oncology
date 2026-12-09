@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { animate, createScope, stagger } from 'animejs';
-import { AlertCircle, ArrowLeft, Building2, Check, FileUp, FlaskConical, KeyRound, LayoutGrid, LogOut, Menu, PanelLeftClose, RefreshCw, Search, ShieldCheck, UserCog, Users, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Building2, Check, ExternalLink, FileUp, FlaskConical, Info, KeyRound, LayoutGrid, LogOut, Menu, PanelLeftClose, RefreshCw, Search, ShieldCheck, UserCog, Users, X } from 'lucide-react';
 import { apiFetch, useAuth } from './auth';
 import type { Clinica, Visao } from './lib/modelo';
 import { PAPEIS, podeCriarUsuario, podeEditar, podeGerenciarUnidades } from './lib/permissoes';
@@ -15,6 +15,7 @@ import { Clinicas } from './paginas/Clinicas';
 import { Usuarios } from './paginas/Usuarios';
 import { ProfissionaisDaRede } from './paginas/ProfissionaisDaRede';
 import { Unidade } from './paginas/Unidade';
+import licenca from '../LICENSE?raw';
 
 export const VERSAO = '2.0';
 
@@ -175,6 +176,7 @@ function Lateral({ clinica, fechado, alternar, fecharGaveta }: { clinica?: Clini
 function MenuUsuario({ sair, saindo }: { sair: () => void; saindo: boolean }) {
   const { usuario, abrirForm } = useStore();
   const [aberto, setAberto] = useState(false);
+  const [sobre, setSobre] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!aberto) return;
@@ -197,9 +199,35 @@ function MenuUsuario({ sair, saindo }: { sair: () => void; saindo: boolean }) {
       <div className="menu-section"><span className="menu-section-label">Tema</span><SeletorTema /></div>
       <div className="menu-items">
         <button type="button" role="menuitem" onClick={() => { setAberto(false); abrirForm({ tipo: 'senha' }); }}><KeyRound size={17} />Trocar minha senha</button>
+        <button type="button" role="menuitem" onClick={() => { setAberto(false); setSobre(true); }}><Info size={17} />Sobre o sistema</button>
         <button type="button" role="menuitem" className="danger" onClick={sair} disabled={saindo}><LogOut size={17} />{saindo ? 'Saindo…' : 'Sair'}</button>
       </div>
       <div className="menu-version">Organização Oncology · Versão {VERSAO}</div>
     </div>}
+    {sobre && <SobreSistema fechar={() => setSobre(false)} />}
   </div>;
+}
+
+// Créditos e licença: o crédito ao autor original é exigido pelo LICENSE (itens 3 e 4) e não deve ser removido
+function SobreSistema({ fechar }: { fechar: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = ref.current; d?.showModal(); return () => d?.close(); }, []);
+  return <dialog className="edit-dialog about-dialog" ref={ref} aria-labelledby="sobre-titulo" onCancel={e => { e.preventDefault(); fechar(); }} onClick={e => { if (e.target === ref.current) fechar(); }}>
+    <div className="editor-heading"><div><span className="eyebrow">SOBRE O SISTEMA</span><h2 id="sobre-titulo">Organização Oncology — Guia Comercial</h2><p>Versão {VERSAO}</p></div><button type="button" className="icon-button" aria-label="Fechar" onClick={fechar}><X size={21} /></button></div>
+    <div className="about-body">
+      <div className="about-author">
+        <span className="person-avatar solid large" aria-hidden="true">VR</span>
+        <div>
+          <small>Desenvolvido originalmente por</small>
+          <strong>Victor Rodrigues</strong>
+          <a href="https://github.com/victorrodriguessf" target="_blank" rel="noreferrer">@victorrodriguessf <ExternalLink size={13} /></a>
+        </div>
+      </div>
+      <p>Copyright © 2026 Victor Rodrigues. Software protegido pela Lei nº 9.609/1998 (Lei do Software) e, subsidiariamente, pela Lei nº 9.610/1998 (Direitos Autorais).</p>
+      <p>A <strong>Oncology Group</strong> está autorizada pelo autor a publicar, modificar e implantar este sistema em suas unidades, com a condição de manter o crédito ao autor original em tudo o que for feito a partir dele. A autorização não transfere a autoria.</p>
+      <p className="about-note">Nomes, marcas e logotipos da Oncology Group e das clínicas pertencem aos seus titulares. Os dados exibidos são de responsabilidade de quem opera o sistema.</p>
+      <details className="about-license"><summary>Ler a licença completa</summary><pre>{licenca}</pre></details>
+    </div>
+    <div className="editor-actions about-actions"><button type="button" className="button primary" onClick={fechar} autoFocus>Fechar</button></div>
+  </dialog>;
 }

@@ -626,3 +626,18 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1
 .unit-banner, .search-card, .page-title, .profile-heading, .payer-heading, .panel, .filters, .section-heading, .net-picker { position: relative; }
 .unit-banner { z-index: 6; }
 :is(.reveal, .unit-banner, .search-card, .page-title, .profile-heading, .payer-heading, .panel, .filters, .section-heading, .net-picker, .call-bar, .search-filters, .import-step):has(.menu-pop, .combo-pop) { z-index: 45; }
+
+/* --- Sobre o sistema (créditos e licença) --- */
+.about-dialog { width: min(620px, calc(100% - 24px)); }
+.about-body { padding: 18px 24px 8px; display: grid; gap: 12px; font-size: 14px; line-height: 1.6; color: var(--text-2); }
+.about-body p { margin: 0; }
+.about-author { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+.about-author .person-avatar { flex: none; }
+.about-author > div { display: grid; line-height: 1.35; }
+.about-author small { color: var(--text-3); font-size: 12px; }
+.about-author strong { color: var(--text); font-size: 17px; }
+.about-author a { display: inline-flex; align-items: center; gap: 4px; color: var(--primary-text); font-weight: 600; font-size: 13px; width: fit-content; }
+.about-note { font-size: 12.5px; color: var(--text-3); }
+.about-license summary { cursor: pointer; color: var(--primary-text); font-weight: 600; font-size: 13.5px; }
+.about-license pre { margin: 10px 0 0; max-height: 280px; overflow: auto; white-space: pre-wrap; font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text-2); }
+.about-actions { display: flex; justify-content: flex-end; padding: 12px 24px 20px; }
