@@ -88,6 +88,8 @@ export function StoreProvider({ children, inicial }: { children: ReactNode; inic
       avisar(corpo.error || 'Não foi possível salvar.', true);
       return false;
     }
+    // já vale para a próxima operação, antes de a tela renderizar de novo (ex.: especialidade nova + ficha)
+    revisao.current = corpo.visao.revisao;
     setVisao(corpo.visao);
     const token: string | undefined = corpo.desfazer;
     avisar(sucesso, false, token ? { rotulo: 'Desfazer', fazer: async () => {

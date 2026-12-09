@@ -37,26 +37,28 @@ export function Unidade() {
   };
   return <>
     <Breadcrumb><Crumb>{clinica.nome}</Crumb></Breadcrumb>
-    <section className="unit-banner compact reveal" style={{ '--unit-color': clinica.cor ?? '#619471' } as React.CSSProperties}>
-      <div className="unit-banner-logo">{clinica.logo ? <img src={clinica.logo} alt={clinica.nome} /> : <span className="text-brand"><LogoMarca nome={clinica.nome} cor={clinica.cor} />{clinica.nome}</span>}</div>
-      <div className="unit-banner-copy"><span className="eyebrow">{org && org.nome !== clinica.nome ? org.nome.toUpperCase() : 'UNIDADE DA REDE'}</span><h1>{clinica.nome}</h1>{(clinica.razaoSocial || clinica.cnpj) && <p>{clinica.razaoSocial}{clinica.cnpj ? ` · CNPJ ${clinica.cnpj.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5')}` : ''}</p>}
-        <div className="unit-banner-meta"><span><UserRound size={15} />{dados.profissionais.length} profissionais</span><span><Stethoscope size={15} />{dados.especialidades.length} especialidades</span><span><ShieldCheck size={15} />{dados.convenios.length} convênios</span><span><FlaskConical size={15} />{dados.exames.length} exames</span></div></div>
+    <section className="unit-banner compact reveal" style={{ '--unit-color': clinica.cor ?? 'var(--primary)' } as React.CSSProperties}>
+      <div className="unit-banner-logo">{clinica.logo ? <img src={clinica.logo} alt={clinica.nome} /> : <LogoMarca nome={clinica.nome} cor={clinica.cor} tamanho="lg" />}</div>
+      <div className="unit-banner-copy"><span className="eyebrow">{org && org.nome !== clinica.nome ? org.nome : 'Unidade da rede'}</span><h1>{clinica.nome}</h1>{(clinica.razaoSocial || clinica.cnpj) && <p>{clinica.razaoSocial}{clinica.cnpj ? ` · CNPJ ${clinica.cnpj.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5')}` : ''}</p>}
+        <div className="unit-banner-meta"><span><UserRound size={14} /><b>{dados.profissionais.length}</b> profissionais</span><span><Stethoscope size={14} /><b>{dados.especialidades.length}</b> especialidades</span><span><ShieldCheck size={14} /><b>{dados.convenios.length}</b> convênios</span><span><FlaskConical size={14} /><b>{dados.exames.length}</b> exames</span></div></div>
       <div className="unit-banner-side">
         {u.clinicas.length > 1 && <SeletorBusca rotulo="Trocar de unidade" valor={clinica.id} onChange={trocar} vazio="Trocar de unidade" placeholder="Buscar unidade…" icone={<Building2 size={15} />} atual={<span>Trocar de unidade</span>}
           opcoes={u.clinicas.filter(c => c.id !== clinica.id).map(c => ({ id: c.id, texto: `${c.nome} ${visao.banco.organizacoes.find(o => o.id === c.organizacaoId)?.nome ?? ''}`, rotulo: c.nome, grupo: c.organizacaoId }))}
           grupos={Object.fromEntries(visao.banco.organizacoes.map(o => [o.id, <span key={o.id}>{o.nome}</span>]))} />}
-        {podeGerenciarUnidades(usuario) && podeEditarAtual && <button className="text-button" onClick={() => abrirForm({ tipo: 'clinica', id: clinica.id })}><Edit3 size={15} />Dados da unidade</button>}
+        <div className="heading-actions">
+          {podeGerenciarUnidades(usuario) && podeEditarAtual && <button className="button secondary" onClick={() => abrirForm({ tipo: 'clinica', id: clinica.id })}><Edit3 size={15} />Dados da unidade</button>}
+          {podeEditarAtual && <MenuCadastrar clinicaId={clinica.id} />}
+        </div>
       </div>
     </section>
     <div className="unit-nav">
-      <nav aria-label="Conteúdo da unidade" className="unit-tabs">
+      <nav aria-label="Seções da unidade" className="unit-tabs">
         <NavLink end to={base}><Search size={16} />Busca rápida</NavLink>
         <NavLink to={`${base}/especialidades`}><LayoutGrid size={16} />Especialidades</NavLink>
         <NavLink to={`${base}/convenios`}><ShieldCheck size={16} />Convênios</NavLink>
         <NavLink to={`${base}/exames`}><FlaskConical size={16} />Exames</NavLink>
         {podeEditarAtual && <NavLink to={`${base}/importar`}><FileUp size={16} />Importar</NavLink>}
       </nav>
-      {podeEditarAtual && <MenuCadastrar clinicaId={clinica.id} />}
     </div>
     {!/\/importar$/.test(location.pathname) && <FaixaPlano />}
     <Routes>

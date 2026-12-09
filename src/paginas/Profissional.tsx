@@ -8,7 +8,7 @@ import { ArrowUpRight, Check, ChevronDown, ChevronRight, ClipboardList, Clock, C
 import { useUnidade } from '../store';
 import { DIAS, type DadosClinica, type Horario, type Profissional as Prof } from '../lib/modelo';
 import { atende, coberturaDaBusca, combina, especialidadesDo, gruposHorarios, semAcento, subtipoInfo } from '../lib/regras';
-import { Atualizado, Avatar, Chip, Empty, LogoMarca, ObservacaoInterna, PanelHeading, Query, SmallEmpty, useHoje } from '../ui';
+import { Atualizado, Avatar, Chip, DivisoesTumor, Empty, LogoMarca, ObservacaoInterna, PanelHeading, Query, SmallEmpty, useHoje } from '../ui';
 import { EditorHorarios } from '../Formularios';
 import { fichaLink, useExameAberto } from '../cartoes';
 import { unidadeLink } from './Inicio';
@@ -43,6 +43,7 @@ function Ficha({ p }: { p: Prof }) {
   const copiar = async () => {
     const texto = [
       p.nome, especialidades.map(e => e.nome).join(' · '),
+      p.tumores?.length ? `Divisão de tumor: ${p.tumores.join(', ')}` : '',
       p.valor ? `Valor particular: ${p.valor}` : '',
       p.horarios.length ? `Horários:\n${gruposHorarios(p.horarios).join('\n')}` : p.horariosTexto ? `Horários: ${p.horariosTexto}` : '',
       p.restricoes.length ? `Restrições:\n${p.restricoes.map(r => `- ${r.texto}`).join('\n')}` : '',
@@ -55,7 +56,7 @@ function Ficha({ p }: { p: Prof }) {
   return <>
     <nav className="breadcrumbs inner" aria-label="Dentro da unidade"><button type="button" className="text-button" onClick={() => (history.length > 1 ? navigate(-1) : navigate(unidadeLink(clinicaId)))}>Voltar</button><Crumb>{p.nome}</Crumb></nav>
     <section className="profile-heading reveal">
-      <Avatar nome={p.nome} large />
+      <Avatar nome={p.nome} foto={p.foto} large />
       <div><span className="eyebrow">CORPO CLÍNICO</span><h1>{p.nome}</h1>
         <p>{p.conselho || p.registro ? `${p.conselho ?? ''} ${p.registro ?? ''}${p.uf ? ` / ${p.uf}` : ''}` : 'Registro não informado'}{p.rqe ? ` · RQE ${p.rqe}` : ''}</p>
         <div className="tag-list">
@@ -64,6 +65,7 @@ function Ficha({ p }: { p: Prof }) {
           {hoje && (hojeH ? <Chip tom="verde"><span className="pulse" />Atende hoje · {hojeH.inicio}–{hojeH.fim}</Chip> : <Chip>Não atende hoje</Chip>)}
           <Atualizado em={p.atualizadoEm} por={p.atualizadoPor} />
         </div>
+        <DivisoesTumor tumores={p.tumores} rotulo />
       </div>
       <div className="heading-actions"><button className="button primary" onClick={copiar}><Copy size={15} />Copiar ficha</button>{podeEditarAtual && <button className="button secondary" onClick={() => abrirForm({ tipo: 'profissional', id: p.id, clinicaId })}><Edit3 size={15} />Editar</button>}</div>
     </section>

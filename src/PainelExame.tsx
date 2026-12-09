@@ -103,7 +103,7 @@ function MedicosDoExame({ ex, dados, cobre }: { ex: Exame; dados: DadosClinica; 
     <Query value={busca} onChange={setBusca} placeholder={`O médico realiza? Pesquise (${quemFaz.length} vinculados)`} />
     {achados ? (achados.length ? <div className="checker-list">{achados.map(p => {
       const faz = p.exames.includes(ex.id);
-      return <div key={p.id} className={`checker-item${faz ? '' : ' faded'}`}><div className="checker-row"><Avatar nome={p.nome} /><span className="checker-name"><strong>{p.nome}</strong><small>{nomeEsp(p)}</small></span>{faz ? <Chip tom="verde"><Check size={12} />Realiza este exame</Chip> : <Chip>Não vinculado</Chip>}</div>
+      return <div key={p.id} className={`checker-item${faz ? '' : ' faded'}`}><div className="checker-row"><Avatar nome={p.nome} foto={p.foto} /><span className="checker-name"><strong>{p.nome}</strong><small>{nomeEsp(p)}</small></span>{faz ? <Chip tom="verde"><Check size={12} />Realiza este exame</Chip> : <Chip>Não vinculado</Chip>}</div>
         {faz && <div className="chip-row">{!!hoje && p.horarios.some(h => h.dia === hoje) && <AtendeHoje />}{p.restricoes.length > 0 && <Chip tom="aviso">{p.restricoes.length === 1 ? '1 restrição' : `${p.restricoes.length} restrições`}</Chip>}<Link className="text-button" to={fichaLink(p.clinicaId, p.id)}>Ver ficha<ChevronRight size={14} /></Link></div>}</div>;
     })}</div> : <SmallEmpty>Nenhum profissional com “{q}” nesta clínica.</SmallEmpty>)
       : quemFaz.length ? <div className="checker-list">{quemFaz.map(p => <QuemRealiza key={p.id} p={p} cobre={cobre} nomeEsp={nomeEsp(p)} />)}</div>
@@ -119,7 +119,7 @@ function QuemRealiza({ p, cobre, nomeEsp }: { p: Profissional; cobre: boolean; n
   const semNotas = !p.observacoes && !p.observacoesInternas && !p.restricoes.length && !p.idadeMinima;
   return <div className={`checker-item${aberto ? ' open' : ''}`}>
     <button type="button" className="checker-row" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
-      <Avatar nome={p.nome} /><span className="checker-name"><strong>{p.nome}</strong><small>{nomeEsp}</small>
+      <Avatar nome={p.nome} foto={p.foto} /><span className="checker-name"><strong>{p.nome}</strong><small>{nomeEsp}</small>
         <span className="chip-row">{!!hoje && p.horarios.some(h => h.dia === hoje) && <AtendeHoje />}{p.restricoes.length > 0 && <Chip tom="aviso">{p.restricoes.length === 1 ? '1 restrição' : `${p.restricoes.length} restrições`}</Chip>}
           {plano && rede && cobre && (atende(p, plano.subtipoId, 'exame') ? <Chip tom="verde">Faz pelo {rede.nome}</Chip> : <Chip tom="perigo">Não faz pelo {rede.nome}</Chip>)}</span></span>
       <ChevronDown size={15} className="chevron" />

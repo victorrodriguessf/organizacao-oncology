@@ -3,11 +3,11 @@
 // "você quis dizer", plano sugerido, abertos recentemente, busca na URL).
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, ChevronRight, FlaskConical, LayoutGrid, Search, ShieldAlert, ShieldCheck, Stethoscope, UserRound, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronRight, FlaskConical, LayoutGrid, Ribbon, Search, ShieldAlert, ShieldCheck, Stethoscope, UserRound, Users } from 'lucide-react';
 import { useUnidade } from '../store';
-import type { Convenio, Especialidade, Exame, Profissional } from '../lib/modelo';
-import { atende, combina, especialidadesDo, gruposPlanosDoConvenio, idsDeRedes, observacoesDoConvenio, pontuacao, resultadoPrincipal, sugestaoParaBusca, sugestoesDePlano } from '../lib/regras';
-import { Chip, Destaque, Empty, Indicador, Indicadores, Linhas, LogoMarca, Segmentado, SeletorConvenio, SeletorEspecialidade } from '../ui';
+import { DIVISOES_TUMOR, type Convenio, type Especialidade, type Exame, type Profissional } from '../lib/modelo';
+import { atende, combina, slug, unicosPorNome, especialidadesDo, gruposPlanosDoConvenio, idsDeRedes, observacoesDoConvenio, pontuacao, resultadoPrincipal, sugestaoParaBusca, sugestoesDePlano } from '../lib/regras';
+import { Chip, Destaque, Empty, Indicador, Indicadores, Linhas, LogoMarca, Segmentado, SeletorBusca, SeletorConvenio, SeletorEspecialidade } from '../ui';
 import { CartaoProfissional, fichaLink, useExameAberto } from '../cartoes';
 import { unidadeLink } from './Inicio';
 
@@ -26,6 +26,7 @@ export function Busca() {
   const { abrirExame } = useExameAberto();
   const [texto, setTexto] = useState(() => params.get('q') ?? '');
   const [esp, setEsp] = useState(() => params.get('esp') ?? '');
+  const [tumor, setTumor] = useState(() => params.get('tumor') ?? '');
   const [secaoAtiva, setSecaoAtiva] = useState<Secao>(() => ABAS.find(a => a.id === params.get('aba'))?.id ?? 'profissionais');
   // depois que a pessoa escolhe uma aba, a busca não troca de aba sozinha
   const clicouAba = useRef(false);
@@ -48,9 +49,9 @@ export function Busca() {
     // parte da URL atual, não do retrato da renderização: fechar o painel e digitar logo em seguida não pode reabrir o exame
     const p = new URLSearchParams(window.location.search);
     const por = (k: string, v: string) => (v ? p.set(k, v) : p.delete(k));
-    por('q', texto.trim()); por('aba', secaoAtiva === 'profissionais' ? '' : secaoAtiva); por('esp', esp); por('tipo', tipoManual ? 'manual' : '');
+    por('q', texto.trim()); por('aba', secaoAtiva === 'profissionais' ? '' : secaoAtiva); por('esp', esp); por('tumor', tumor); por('tipo', tipoManual ? 'manual' : '');
     if (p.toString() !== window.location.search.replace(/^\?/, '')) setParams(p, { replace: true, preventScrollReset: true });
-  }, [texto, secaoAtiva, esp, tipoManual, params, setParams]);
+  }, [texto, secaoAtiva, esp, tumor, tipoManual, params, setParams]);
 
   const q = texto.trim();
   // especialidade de outra unidade (ou apagada) não filtra nada e sai da URL
@@ -63,8 +64,15 @@ export function Busca() {
   const nomeEsp = (id: string) => dados.especialidades.find(e => e.id === id)?.nome ?? '';
   const nomesEsp = (p: Profissional) => especialidadesDo(p).map(nomeEsp).filter(Boolean).join(' · ');
 
-  const textoProfissional = (p: Profissional) => [p.nome, nomesEsp(p), p.conselho && p.registro ? `${p.conselho} ${p.registro}` : '', p.valor ? `particular ${p.valor}` : '', ...p.procedimentos, ...p.exames.map(id => dados.exames.find(e => e.id === id)?.nome ?? '')].join(' ');
-  const profissionais = ordenar(dados.profissionais.filter(p => (!espOk || especialidadesDo(p).includes(espOk)) && (!subtipo || atende(p, subtipo, tipo)) && combina(textoProfissional(p), q)), textoProfissional);
+  // divisões de tumor da unidade: as da lista padrão primeiro, na ordem dela; depois as digitadas
+  const padraoTumor = DIVISOES_TUMOR.map(d => d.nome);
+  const tumoresDaUnidade = unicosPorNome(dados.profissionais.flatMap(p => p.tumores ?? []))
+    .sort((a, b) => ((padraoTumor.indexOf(a) + 1 || 99) - (padraoTumor.indexOf(b) + 1 || 99)) || a.localeCompare(b, 'pt-BR'));
+  const tumorOk = tumoresDaUnidade.includes(tumor) ? tumor : '';
+  useEffect(() => { if (tumor && !tumorOk) setTumor(''); }, [tumor, tumorOk]);
+  const palavrasTumor = (p: Profissional) => (p.tumores ?? []).map(t => `${t} ${DIVISOES_TUMOR.find(d => d.nome === t)?.palavras ?? ''}`);
+  const textoProfissional = (p: Profissional) => [p.nome, nomesEsp(p), ...palavrasTumor(p), p.conselho && p.registro ? `${p.conselho} ${p.registro}` : '', p.valor ? `particular ${p.valor}` : '', ...p.procedimentos, ...p.exames.map(id => dados.exames.find(e => e.id === id)?.nome ?? '')].join(' ');
+  const profissionais = ordenar(dados.profissionais.filter(p => (!espOk || especialidadesDo(p).includes(espOk)) && (!tumorOk || !!p.tumores?.some(t => slug(t) === slug(tumorOk))) && (!subtipo || atende(p, subtipo, tipo)) && combina(textoProfissional(p), q)), textoProfissional);
   const textoEspecialidade = (e: Especialidade) => [e.nome, ...dados.profissionais.filter(p => especialidadesDo(p).includes(e.id)).map(p => p.nome)].join(' ');
   const especialidades = ordenar(dados.especialidades.filter(e => (!espOk || e.id === espOk) && combina(textoEspecialidade(e), q)), textoEspecialidade);
   const textoConvenio = (c: Convenio) => [c.nome, ...c.subtipos.map(s => s.nome), ...gruposPlanosDoConvenio(c).flatMap(g => g.planos), ...observacoesDoConvenio(c)].join(' ');
@@ -72,7 +80,7 @@ export function Busca() {
   const textoExame = (e: Exame) => [e.nome, e.codigo, e.categoria, ...e.preparo, e.documentos, ...dados.profissionais.filter(p => p.exames.includes(e.id)).map(p => p.nome)].join(' ');
   const exames = ordenar(dados.exames.filter(e => (!subtipo || e.subtipos.includes(subtipo)) && combina(textoExame(e), q)), e => e.nome);
 
-  const filtrando = !!(q || subtipo || espOk);
+  const filtrando = !!(q || subtipo || espOk || tumorOk);
   const contagem: Record<Secao, number> = { profissionais: profissionais.length, exames: exames.length, convenios: convenios.length, especialidades: especialidades.length };
   const chaveContagem = ABAS.map(a => contagem[a.id]).join(',');
   useEffect(() => { if (!q) { clicouAba.current = false; setTipoManual(false); tipoAuto.current = ''; } }, [q]);
@@ -132,6 +140,7 @@ export function Busca() {
         <SeletorConvenio dados={dados} valor={subtipo} onChange={v => escolherPlanoAtual(v ? { subtipoId: v, tipo } : null)} vazio="Convênio do paciente" />
         <div className="type-filter" title={plano ? undefined : 'Escolha o convênio do paciente para filtrar por atendimento'}><span>Atendimento</span><div><Segmentado rotulo="Tipo de atendimento" valor={tipo} desativado={!plano} onChange={t => { setTipoManual(true); if (plano) escolherPlanoAtual({ ...plano, tipo: t }); }} opcoes={[{ valor: 'consulta', rotulo: 'Consulta' }, { valor: 'exame', rotulo: 'Exame' }]} />{plano && !tipoManual && tipoSugerido && plano.tipo === tipoSugerido && <small>Definido pela busca</small>}</div></div>
         <SeletorEspecialidade dados={dados} valor={espOk} onChange={setEsp} />
+        {tumoresDaUnidade.length > 0 && <SeletorBusca rotulo="Divisão de tumor" valor={tumorOk} onChange={v => { setTumor(v); if (v) { clicouAba.current = true; setSecaoAtiva('profissionais'); } }} vazio="Todas as divisões" placeholder="Buscar divisão de tumor…" icone={<Ribbon size={15} />} atual={<span>{tumorOk}</span>} opcoes={tumoresDaUnidade.map(t => ({ id: t, texto: `${t} ${DIVISOES_TUMOR.find(d => d.nome === t)?.palavras ?? ''}`, rotulo: t }))} />}
       </div>
       <div className="result-tabs" role="tablist" aria-label="Resultados">{ABAS.map(a => <button key={a.id} type="button" role="tab" aria-selected={secaoAtiva === a.id} aria-controls="resultados-busca" className={secaoAtiva === a.id ? 'active' : ''} onClick={() => trocarAba(a.id)}>{a.rotulo}<span>{contagem[a.id]}</span></button>)}</div>
     </section>

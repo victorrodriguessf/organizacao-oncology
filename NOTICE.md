@@ -8,6 +8,10 @@ Copyright © 2026 Victor Rodrigues.
 
 O software pode ser mantido e modificado nos termos do arquivo [LICENSE](LICENSE). Toda versão, continuação ou derivação deve preservar o crédito de autoria original.
 
+A **Oncology Group** está expressamente autorizada a publicar, modificar, adaptar e implantar o software em suas unidades (item 4 do [LICENSE](LICENSE)). A condição é creditar o autor original em tudo o que fizer a partir dele: na interface, na documentação, nos repositórios e nos materiais de apresentação, divulgação ou treinamento. O texto do crédito é:
+
+> Desenvolvido originalmente por Victor Rodrigues (@victorrodriguessf).
+
 Este aviso refere-se ao código, à documentação e aos elementos originais do software. Dados, planilhas, marcas, nomes e logotipos pertencem aos seus respectivos titulares e não são abrangidos por este aviso.
 
 ## Alterações relevantes e seus autores
@@ -35,3 +39,15 @@ Incorporadas a partir de código de terceiro, com autorização do respectivo au
 ### Integração nesta base
 
 A adaptação foi feita sob a direção de Victor Rodrigues, com auxílio do Claude (Anthropic). Ela inclui a persistência no servidor (`store.ts`, `api.ts`), as contas individuais (`auth.ts`), a conversão e sincronização da planilha (`src/lib/planilha.ts`, `scripts/sincronizar-planilha.ts`), o modo de demonstração e as telas reescritas em React Router com o CSS deste projeto (`src/paginas/`, `src/guia.css`).
+
+### Redesenho visual e novas funções (dezembro de 2026)
+
+Esta etapa foi feita sob a direção de Victor Rodrigues, com auxílio do Claude (Anthropic). Ela inclui:
+
+- nova identidade visual com tema claro e escuro (`src/tema.tsx`, `src/styles.css`, `src/guia.css`, `src/login.css`);
+- menu lateral recolhível;
+- unidades em grade ou lista;
+- foto do profissional;
+- campo "Divisão de tumor" com "Outro, qual?" e filtro na busca;
+- várias especialidades secundárias por profissional;
+- renomeação para "Guia Comercial".

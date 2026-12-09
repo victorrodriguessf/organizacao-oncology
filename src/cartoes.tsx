@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, TriangleAlert } from 'lucide-react';
 import { DIAS, type Horario, type Profissional } from './lib/modelo';
 import { useUnidade } from './store';
-import { Avatar, Chip, Destaque, useHoje } from './ui';
+import { Avatar, Chip, Destaque, DivisoesTumor, useHoje } from './ui';
 import { unidadeLink } from './paginas/Inicio';
 
 // O exame aberto fica na URL (?exame=): o painel lateral sobrevive a recarregar e ao "voltar"
@@ -36,8 +36,8 @@ export function CartaoProfissional({ p, especialidade, destaque, q = '', onAbrir
   const doPlano = plano ? p.restricoes.filter(r => r.subtipoId === plano.subtipoId) : [];
   const outras = p.restricoes.length - doPlano.length;
   return <Link className="person-card" to={fichaLink(p.clinicaId, p.id)} onClick={onAbrir}>
-    <Avatar nome={p.nome} />
-    <div className="person-card-main"><h3><Destaque texto={p.nome} q={q} /></h3>{(p.conselho || p.registro) && <span>{p.conselho} {p.registro}{p.uf ? ` / ${p.uf}` : ''}</span>}{especialidade && <p>{especialidade}</p>}</div>
+    <Avatar nome={p.nome} foto={p.foto} />
+    <div className="person-card-main"><h3><Destaque texto={p.nome} q={q} /></h3>{(p.conselho || p.registro) && <span>{p.conselho} {p.registro}{p.uf ? ` / ${p.uf}` : ''}</span>}{especialidade && <p>{especialidade}</p>}<DivisoesTumor tumores={p.tumores} max={3} /></div>
     <ArrowUpRight size={18} />
     <div className="person-card-week"><FaixaSemana horarios={p.horarios} hoje={hoje} texto={p.horariosTexto} /></div>
     {(atendeHoje || p.restricoes.length > 0 || p.valor) && <div className="person-card-chips">
@@ -51,8 +51,9 @@ export function CartaoProfissional({ p, especialidade, destaque, q = '', onAbrir
 }
 
 // Rostos de quem atende, sobrepostos; além do máximo, "+n"
-export function PilhaAvatares({ nomes, max = 4 }: { nomes: string[]; max?: number }) {
+export function PilhaAvatares({ pessoas, max = 4 }: { pessoas: { nome: string; foto?: string }[]; max?: number }) {
+  const nomes = pessoas.map(p => p.nome);
   if (!nomes.length) return null;
   const resto = nomes.length - max;
-  return <div className="avatar-stack" aria-hidden="true">{nomes.slice(0, max).map((n, i) => <Avatar key={`${n}-${i}`} nome={n} />)}{resto > 0 && <span>+{resto}</span>}</div>;
+  return <div className="avatar-stack" aria-hidden="true">{pessoas.slice(0, max).map((p, i) => <Avatar key={`${p.nome}-${i}`} nome={p.nome} foto={p.foto} />)}{resto > 0 && <span>+{resto}</span>}</div>;
 }

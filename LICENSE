@@ -1,5 +1,5 @@
 LICENÇA DE USO, MANUTENÇÃO E MODIFICAÇÃO COM ATRIBUIÇÃO OBRIGATÓRIA
-Versão 1.0 — Brasil
+Versão 1.1 — Brasil
 
 Copyright © 2026 Victor Rodrigues
 GitHub: https://github.com/victorrodriguessf
@@ -41,19 +41,48 @@ autores, sem atribuí-las falsamente ao autor original.
 É vedado remover, ocultar ou alterar o crédito de maneira que negue ou induza
 a erro sobre a autoria original do Software.
 
-4. Limites da licença
+4. Autorização expressa à Oncology Group
+
+Victor Rodrigues, na qualidade de autor original, autoriza expressamente a
+Oncology Group, abrangendo as organizações, clínicas e unidades que a integram
+(doravante "Oncology Group"), em caráter não exclusivo, a:
+
+a) publicar o Software e torná-lo acessível aos seus usuários, inclusive pela
+internet, em servidores próprios ou contratados;
+b) modificar, adaptar, corrigir, ampliar e redesenhar o Software, diretamente
+ou por empregados e prestadores de serviço contratados para esse fim;
+c) implantar e operar o Software e suas versões modificadas em todas as suas
+unidades;
+d) manter cópias e repositórios do Software e de suas versões modificadas.
+
+Esta autorização fica condicionada, em todas as hipóteses, ao cumprimento do
+item 3. O crédito ao autor original deverá constar em tudo o que for feito a
+partir do Software, incluindo:
+
+a) a interface de cada versão publicada ou modificada;
+b) a documentação principal e os repositórios;
+c) materiais de apresentação, divulgação ou treinamento que exibam o
+Software ou versões dele derivadas.
+
+O descumprimento da atribuição obrigatória suspende esta autorização até que o
+crédito seja restabelecido, sem prejuízo das medidas previstas em lei.
+
+Esta autorização não transfere a autoria nem os direitos patrimoniais do
+Software, que não se presumem cedidos (Lei nº 9.610/1998, arts. 4º e 49).
+
+5. Limites da licença
 
 Esta licença não transfere a autoria nem constitui cessão total dos direitos
 sobre o Software. A venda, sublicença comercial, publicação pública ou
-redistribuição a terceiros para finalidade diferente de operação, manutenção
-ou evolução do projeto exige autorização prévia e escrita de Victor Rodrigues,
+redistribuição a terceiros alheios à Oncology Group, para finalidade
+diferente de operação, manutenção ou evolução do projeto, exige autorização prévia e escrita de Victor Rodrigues,
 sem prejuízo das normas legais e de eventuais direitos de terceiros.
 
 As contribuições posteriores pertencem aos seus respectivos autores ou
 titulares, conforme a lei e os contratos aplicáveis, mas não eliminam os
 direitos nem a atribuição relativos ao material original.
 
-5. Materiais excluídos
+6. Materiais excluídos
 
 Esta licença não concede direitos sobre:
 
@@ -65,14 +94,29 @@ d) bibliotecas, fontes, imagens ou outros componentes de terceiros.
 Esses materiais permanecem sujeitos às autorizações, contratos e licenças de
 seus respectivos titulares.
 
-6. Garantia e suporte
+7. Garantia e suporte
 
 O Software é entregue no estado em que se encontra. Esta licença, isoladamente,
 não cria obrigação de hospedagem, atualização, suporte, correção, continuidade
 ou adequação a finalidade específica. Serviços e garantias adicionais dependem
 de ajuste escrito, respeitadas as disposições legais obrigatórias aplicáveis.
 
-7. Legislação aplicável
+8. Legislação aplicável
 
-Esta licença será interpretada conforme a legislação brasileira, especialmente
-a Lei nº 9.609/1998 e, subsidiariamente, a Lei nº 9.610/1998.
+Esta licença será interpretada conforme a legislação brasileira, especialmente:
+
+a) a Lei nº 9.609/1998 (Lei do Software), cujo art. 2º, § 1º, assegura ao autor
+o direito de reivindicar a paternidade do programa e de se opor a alterações
+não autorizadas que prejudiquem sua honra ou reputação;
+b) subsidiariamente, a Lei nº 9.610/1998 (Lei de Direitos Autorais). Seu
+art. 4º manda interpretar restritivamente os negócios jurídicos sobre direitos
+autorais. Os arts. 24 e 27 tratam do direito moral de ter o nome indicado como
+autor, que é inalienável e irrenunciável. O art. 49 trata da transferência de
+direitos, que depende de contrato escrito;
+c) a Lei nº 9.279/1996, quanto a marcas e sinais distintivos de terceiros;
+d) a Lei nº 13.709/2018 (LGPD), quanto aos dados pessoais tratados pelo
+Software, que são de responsabilidade de quem os opera.
+
+A violação de direitos de autor de programa de computador sujeita o infrator
+às sanções civis e penais previstas na Lei nº 9.609/1998, art. 12 e
+seguintes, e na Lei nº 9.610/1998, arts. 101 e seguintes.

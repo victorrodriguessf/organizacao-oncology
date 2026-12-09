@@ -127,7 +127,7 @@ function BlocoProfissionais({ tipo, profissionais, esp }: { tipo: Tipo; profissi
     {profissionais.length > 3 && <Query value={busca} onChange={setBusca} placeholder="Pesquisar por nome ou especialidade" />}
     {!profissionais.length ? <SmallEmpty>{consulta ? 'Nenhum profissional para consulta nesta rede.' : 'Nenhum profissional para exames nesta rede.'}</SmallEmpty>
       : !lista.length ? <SmallEmpty>Nenhum profissional com “{q}” nesta rede.</SmallEmpty>
-        : <div className="mini-list">{lista.map(p => <Link key={p.id} to={fichaLink(p.clinicaId, p.id)}><Avatar nome={p.nome} /><span><strong>{p.nome}</strong><small>{esp(p)}</small></span>{!!hoje && p.horarios.some(h => h.dia === hoje) && <AtendeHoje />}{p.restricoes.length > 0 && <TriangleAlert size={15} className="warn" aria-label="Tem restrição" />}<ArrowUpRight size={15} /></Link>)}</div>}
+        : <div className="mini-list">{lista.map(p => <Link key={p.id} to={fichaLink(p.clinicaId, p.id)}><Avatar nome={p.nome} foto={p.foto} /><span><strong>{p.nome}</strong><small>{esp(p)}</small></span>{!!hoje && p.horarios.some(h => h.dia === hoje) && <AtendeHoje />}{p.restricoes.length > 0 && <TriangleAlert size={15} className="warn" aria-label="Tem restrição" />}<ArrowUpRight size={15} /></Link>)}</div>}
   </section>;
 }
 

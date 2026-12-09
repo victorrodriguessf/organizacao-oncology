@@ -29,7 +29,7 @@ export function Especialidades() {
       return <button type="button" key={e.id} aria-pressed={e.id === sel} className={e.id === sel ? 'active' : ''} onClick={() => setSel(e.id)}>
         <span className={`specialty-icon tone-${i % 4}`}><Stethoscope size={18} /></span>
         <span className="pill-text"><strong>{e.nome}</strong><small>{doGrupo.length} {doGrupo.length === 1 ? 'profissional' : 'profissionais'}</small></span>
-        <PilhaAvatares nomes={doGrupo.map(p => p.nome)} max={3} />
+        <PilhaAvatares pessoas={doGrupo} max={3} />
       </button>;
     })}</div>
     {atual && <section className="specialty-detail" key={sel}>

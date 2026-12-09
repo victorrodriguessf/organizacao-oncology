@@ -1,9 +1,9 @@
 // Copyright © 2026 Victor Rodrigues (@victorrodriguessf). Consulte LICENSE.
 // Validação dos dados que chegam pela API: tipos, tamanhos e formatos. Devolve cópias limpas,
 // sem campos a mais. As regras de negócio (permissão, duplicidade) ficam em repositorio.ts.
-import { DIAS, VERSAO, type Banco, type Clinica, type Convenio, type Especialidade, type Exame, type Fonte, type GrupoPlano, type Horario, type Organizacao, type Papel, type Profissional, type Restricao, type Subtipo, type Usuario } from "./modelo.ts";
+import { DIAS, DIVISOES_TUMOR, VERSAO, type Banco, type Clinica, type Convenio, type Especialidade, type Exame, type Fonte, type GrupoPlano, type Horario, type Organizacao, type Papel, type Profissional, type Restricao, type Subtipo, type Usuario } from "./modelo.ts";
 import { PAPEIS } from "./permissoes.ts";
-import { formatarValor } from "./regras.ts";
+import { formatarValor, slug, unicosPorNome } from "./regras.ts";
 
 export class ErroValidacao extends Error {}
 
@@ -44,6 +44,12 @@ const ids = (v: unknown, campo: string, max = 2000) => [...new Set(lista(v, camp
 function logo(v: unknown): string | undefined {
   if (v === undefined || v === null || v === "") return undefined;
   if (typeof v !== "string" || v.length > 300_000 || !(LOGO_ENVIADA.test(v) || LOGO_LOCAL.test(v))) falha("Logo inválida. Envie PNG, JPG, SVG ou WebP.");
+  return v as string;
+}
+// foto do profissional: só imagem enviada e reduzida no navegador
+function foto(v: unknown): string | undefined {
+  if (v === undefined || v === null || v === "") return undefined;
+  if (typeof v !== "string" || v.length > 200_000 || !LOGO_ENVIADA.test(v)) falha("Foto inválida. Envie PNG, JPG ou WebP.");
   return v as string;
 }
 const quando = (v: unknown) => typeof v === "string" && !Number.isNaN(Date.parse(v)) ? v : undefined;
@@ -89,7 +95,10 @@ export function profissional(v: unknown): Profissional {
   return {
     id: id(p.id), clinicaId: id(p.clinicaId, "clínica"), especialidadeId,
     outrasEspecialidades: ids(p.outrasEspecialidades, "especialidades", 30).filter((e) => e !== especialidadeId),
+    // "mama", "MAMA" e "Mama" viram a grafia da lista padrão; as outras ficam como digitadas, sem repetir
+    tumores: unicosPorNome(textos(p.tumores, "divisão de tumor", 30, 80).map((t) => t.replace(/\s+/g, " ").trim()).map((t) => DIVISOES_TUMOR.find((d) => slug(d.nome) === slug(t))?.nome ?? t)),
     nome: texto(p.nome, "o nome do profissional", 200, true),
+    foto: foto(p.foto),
     conselho, registro, uf, rqe: opcional(p.rqe, "RQE", 200),
     horarios, horariosTexto: opcional(p.horariosTexto, "dias e turnos da planilha", 1000),
     idadeMinima: typeof idade === "number" ? idade : undefined,

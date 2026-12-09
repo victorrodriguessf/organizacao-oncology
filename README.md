@@ -1,4 +1,4 @@
-# Organização Oncology
+# Organização Oncology — Guia Comercial
 
 Guia comercial da rede Oncology Group. A recepção, a central e a equipe comercial de cada clínica consultam profissionais, convênios e redes, exames, preparos e regras de atendimento. Os cadastros são mantidos pela própria interface.
 
@@ -8,7 +8,41 @@ Cada clínica tem seus próprios registros. A planilha **BASE DE DADOS GERAL.xls
 
 **Desenvolvido originalmente por [Victor Rodrigues (@victorrodriguessf)](https://github.com/victorrodriguessf).**
 
-O projeto pode ser executado, mantido e modificado nos termos da [licença de uso com atribuição obrigatória](LICENSE). O crédito de autoria original deve permanecer no código, na documentação e na interface das versões modificadas. Consulte também o [aviso de autoria](NOTICE.md) e a documentação sobre [direitos e componentes de terceiros](docs/DIREITOS-E-TERCEIROS.md).
+Copyright © 2026 Victor Rodrigues. Todos os direitos reservados, exceto as permissões concedidas no [LICENSE](LICENSE).
+
+O projeto pode ser executado, mantido e modificado nos termos da [licença de uso com atribuição obrigatória](LICENSE).
+
+**Autorização à Oncology Group.** A Oncology Group, com suas organizações, clínicas e unidades, está autorizada pelo autor a:
+
+- publicar o sistema;
+- modificar, adaptar e redesenhar o sistema;
+- implantá-lo em suas unidades.
+
+Essas atividades podem ser feitas diretamente ou por prestadores contratados. A condição é **sempre creditar o autor original** em tudo o que for feito a partir do projeto:
+
+- na interface de cada versão;
+- na documentação e nos repositórios;
+- em apresentações, divulgação e treinamentos que mostrem o sistema.
+
+O crédito deve trazer este texto, com link para o perfil do autor:
+
+> Desenvolvido originalmente por Victor Rodrigues ([@victorrodriguessf](https://github.com/victorrodriguessf)).
+
+**O que não é permitido** sem autorização escrita do autor:
+
+- remover, ocultar ou alterar esse crédito, ou atribuir a autoria a outra pessoa;
+- vender, sublicenciar ou repassar o sistema a terceiros alheios à Oncology Group.
+
+A autorização não transfere a autoria nem os direitos patrimoniais. A cessão de direitos autorais só ocorre por contrato escrito e não se presume.
+
+**Base legal (Brasil):**
+
+- Lei nº 9.609/1998 (Lei do Software): protege o programa de computador independentemente de registro e garante ao autor a paternidade da obra (art. 2º). A violação tem sanções previstas no art. 12.
+- Lei nº 9.610/1998 (Direitos Autorais), aplicada de forma subsidiária: o direito de ser indicado como autor é inalienável e irrenunciável (arts. 24 e 27), e a transferência de direitos exige contrato escrito (arts. 4º e 49).
+- Lei nº 9.279/1996: rege as marcas de terceiros, como Oncology Group e as clínicas. Essas marcas não pertencem ao autor do código.
+- Lei nº 13.709/2018 (LGPD): rege os dados pessoais tratados pelo sistema. Esses dados não fazem parte do código.
+
+Consulte também o [aviso de autoria](NOTICE.md) e a documentação sobre [direitos e componentes de terceiros](docs/DIREITOS-E-TERCEIROS.md).
 
 ## Estado do projeto
 
@@ -65,13 +99,15 @@ Na tela **Usuários**, o Administrador encontra **Restaurar demonstração**, qu
 ## Como o guia funciona
 
 - **Unidades:** cada clínica pertence a uma organização. Por exemplo, COMN e ONCY pertencem à Clínica de Oncologia e Mastologia. Ao escolher a unidade, todas as telas passam a mostrar só os registros dela: Busca rápida, Especialidades, Convênios, Exames e Importar.
-- **Busca rápida:** encontra profissionais, exames, convênios ou especialidades. Tolera erros de digitação e oferece "Você quis dizer…". A busca fica na URL.
+- **Busca rápida:** encontra profissionais, exames, convênios ou especialidades, com filtro por divisão de tumor. Tolera erros de digitação e oferece "Você quis dizer…". A busca fica na URL.
 - **Plano da ligação:** quem atende informa o plano do paciente uma vez. Esse plano aparece na faixa "Ligação atual" e diz em cada tela se o plano é atendido. "Nova ligação" limpa tudo.
+- **Cadastro do profissional:** além da especialidade principal, aceita várias **outras especialidades**. Basta clicar em "Adicionar especialidade" e escolher uma da clínica ou digitar uma nova, que é cadastrada ao salvar. O cadastro tem ainda foto e **divisão de tumor**: 14 áreas da oncologia mais "Outro, qual?". A comparação de nomes ignora maiúsculas, minúsculas e acentos, para a recepção saber com qual especialista marcar.
 - **Ficha do profissional:** mostra convênios e redes atendidos (consulta ou exame), restrições, horários, exames realizados e observações. Também lista vínculos do mesmo profissional em outras unidades e as células de origem da planilha. "Copiar ficha" gera um texto pronto para colar.
 - **Convênio:** mostra as redes e os planos em quadro, as observações gerais e, por rede, os profissionais e exames cobertos.
 - **Exame:** abre num painel lateral (`?exame=`) com preço, preparo, convênios que cobrem e profissionais que realizam.
 - **Importar:** recebe redes coladas da planilha ou de um `.csv`, uma por linha ou no formato médico, rede e atendimento.
 - **Desfazer:** toda alteração feita pela interface pode ser desfeita por alguns minutos.
+- **Aparência:** tema claro (padrão ao abrir) ou escuro, menu lateral recolhível e unidades em grade ou lista.
 - **Papéis:** Administrador, Comercial, Coordenador, Central e Recepção. A Recepção nunca recebe observações internas: o servidor as remove antes de responder.
 
 ## Validar

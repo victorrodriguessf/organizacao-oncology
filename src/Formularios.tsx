@@ -1,18 +1,18 @@
 // Copyright © 2026 Victor Rodrigues (@victorrodriguessf). Consulte LICENSE.
 // Formulários de cadastro no diálogo do Organização Oncology. Inclui matriz de convênios por rede, redes com id fixo, restrições por rede,
 // exames com preparo, papéis de usuário. Mantém conselho/registro, CNPJ e o catálogo da planilha.
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Building2, ChevronDown, ImagePlus, Plus, Save, Search, Trash2, X } from 'lucide-react';
 import { apiFetch, useAuth } from './auth';
 import { useStore, type Formulario } from './store';
-import { DIAS, type Convenio, type DadosClinica, type Exame, type GrupoPlano, type Horario, type Papel, type Profissional, type Restricao, type Usuario } from './lib/modelo';
-import { combina, corDoIndice, formatarValor, gruposPlanosDoConvenio, juntarRedes, montarRedes, novoId, observacoesDoConvenio, slug, valorSemCifrao } from './lib/regras';
+import { DIAS, DIVISOES_TUMOR, type Convenio, type DadosClinica, type Especialidade, type Exame, type GrupoPlano, type Horario, type Papel, type Profissional, type Restricao, type Usuario } from './lib/modelo';
+import { combina, corDoIndice, capitalizar, formatarValor, gruposPlanosDoConvenio, juntarRedes, montarRedes, novoId, observacoesDoConvenio, slug, unicosPorNome, valorSemCifrao } from './lib/regras';
 import { dadosDaClinica } from './lib/repositorio';
 import { PAPEIS, podeCriarClinica } from './lib/permissoes';
-import { reduzirImagem } from './lib/logo';
+import { reduzirFoto, reduzirImagem } from './lib/logo';
 import { states, logoOptions } from './guide-types';
-import { Chip, Confirmar, LogoMarca, SeletorConvenio } from './ui';
+import { Avatar, Chip, Confirmar, LogoMarca, SeletorConvenio } from './ui';
 
 const separar = (t: string) => t.split(/[\n,]/).map(x => x.trim()).filter(Boolean);
 const linhas = (t: string) => t.split('\n').map(x => x.trim()).filter(Boolean);
@@ -172,10 +172,30 @@ function FormProfissional({ clinicaId, id, fechar }: { clinicaId: string; id?: s
   const r = useRascunho<Profissional>(() => p ? { ...p, valor: valorSemCifrao(p.valor) } : { id: novoId('prof'), clinicaId, especialidadeId: dados.especialidades[0]?.id ?? '', outrasEspecialidades: [], nome: '', conselho: 'CRM', registro: '', uf: '', rqe: '', horarios: [], procedimentos: [], exames: [], atende: {}, restricoes: [], observacoes: '', observacoesInternas: '' });
   const { d, patch } = r;
   const [procedimentos, setProcedimentos] = useState(() => d.procedimentos.join(', '));
+  const nomeEsp = (id: string) => dados.especialidades.find(e => e.id === id)?.nome ?? '';
+  const outrasIniciais = useMemo(() => (p?.outrasEspecialidades ?? []).map(nomeEsp).filter(Boolean), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [outras, setOutras] = useState<string[]>(outrasIniciais);
+  // outras especialidades ficam por nome no formulário; ao salvar, as novas são cadastradas na clínica
+  const resolverOutras = async (): Promise<string[] | null> => {
+    const conhecidas: Especialidade[] = [...dados.especialidades];
+    const ids: string[] = [];
+    for (const nome of unicosPorNome(outras.map(x => x.replace(/\s+/g, ' ').trim()))) {
+      let e = conhecidas.find(x => slug(x.nome) === slug(nome));
+      if (!e) {
+        e = { id: novoId('esp'), clinicaId, nome: capitalizar(nome).slice(0, 150), icone: 'Stethoscope' };
+        if (!await executar('salvarEspecialidade', [e], `Especialidade ${e.nome} cadastrada`)) return null;
+        conhecidas.push(e);
+      }
+      if (e.id !== d.especialidadeId && !ids.includes(e.id)) ids.push(e.id);
+    }
+    return ids;
+  };
   const salvar = () => r.rodar(async () => {
     if (!d.nome.trim()) { r.setErro('Informe o nome do profissional.'); return false; }
     if (!dados.especialidades.length) { r.setErro('Cadastre uma especialidade nesta clínica antes do primeiro profissional.'); return false; }
-    const novo: Profissional = { ...d, valor: formatarValor(d.valor) || undefined, procedimentos: separar(procedimentos), restricoes: d.restricoes.map(x => ({ ...x, texto: x.texto.trim() })).filter(x => x.texto), idadeMinima: d.idadeMinima || undefined };
+    const outrasEspecialidades = await resolverOutras();
+    if (!outrasEspecialidades) return false;
+    const novo: Profissional = { ...d, outrasEspecialidades, valor: formatarValor(d.valor) || undefined, procedimentos: separar(procedimentos), restricoes: d.restricoes.map(x => ({ ...x, texto: x.texto.trim() })).filter(x => x.texto), idadeMinima: d.idadeMinima || undefined };
     if (!await executar('salvarProfissional', [novo], p ? 'Ficha atualizada' : 'Profissional cadastrado')) return false;
     fechar(); navigate(`/unidades/${encodeURIComponent(clinicaId)}/profissionais/${encodeURIComponent(novo.id)}`);
     return true;
@@ -186,13 +206,15 @@ function FormProfissional({ clinicaId, id, fechar }: { clinicaId: string; id?: s
     return true;
   }));
   const restricao = (k: number, v: Partial<Restricao>) => patch({ restricoes: d.restricoes.map((x, i) => i === k ? { ...x, ...v } : x) });
-  return <Dialogo titulo={p ? 'Editar profissional' : 'Cadastrar profissional'} descricao="Ficha do profissional nesta clínica. Convênios, horários e regras valem só aqui." fechar={fechar} alterado={r.alterado || procedimentos !== d.procedimentos.join(', ')} onSalvar={salvar} onExcluir={excluir || undefined} rotuloExcluir={p?.nome} ocupado={r.ocupado} erro={r.erro}>
+  return <Dialogo titulo={p ? 'Editar profissional' : 'Cadastrar profissional'} descricao="Ficha do profissional nesta clínica. Convênios, horários e regras valem só aqui." fechar={fechar} alterado={r.alterado || procedimentos !== d.procedimentos.join(', ') || outras.join('|') !== outrasIniciais.join('|')} onSalvar={salvar} onExcluir={excluir || undefined} rotuloExcluir={p?.nome} ocupado={r.ocupado} erro={r.erro}>
     <Secao n="01" titulo="Identificação" sub="Conselho e registro evitam fichas duplicadas na clínica.">
       <div className="form-grid">
+        <EnvioFoto nome={d.nome} valor={d.foto} onChange={foto => patch({ foto })} />
         <Campo rotulo="Nome completo" wide><input required maxLength={200} value={d.nome} onChange={e => patch({ nome: e.target.value })} placeholder="Dra. Nome Sobrenome" autoComplete="off" /></Campo>
-        <Campo rotulo="Especialidade principal" dica={dados.especialidades.length ? undefined : 'Cadastre uma especialidade antes.'}><select value={d.especialidadeId} onChange={e => patch({ especialidadeId: e.target.value, outrasEspecialidades: d.outrasEspecialidades?.filter(x => x !== e.target.value) })}>{dados.especialidades.map(e => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></Campo>
+        <Campo rotulo="Especialidade principal" dica={dados.especialidades.length ? undefined : 'Cadastre uma especialidade antes.'}><select value={d.especialidadeId} onChange={e => { patch({ especialidadeId: e.target.value }); setOutras(o => o.filter(x => slug(x) !== slug(nomeEsp(e.target.value)))); }}>{dados.especialidades.map(e => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></Campo>
         <Campo rotulo="Idade mínima do paciente"><input type="number" min={0} max={120} value={d.idadeMinima ?? ''} onChange={e => patch({ idadeMinima: e.target.value ? Number(e.target.value) : undefined })} placeholder="Sem limite" /></Campo>
-        {dados.especialidades.length > 1 && <Grupo rotulo="Outras especialidades"><div className="check-pills">{dados.especialidades.filter(e => e.id !== d.especialidadeId).map(e => <label key={e.id} className="check-pill"><input type="checkbox" checked={!!d.outrasEspecialidades?.includes(e.id)} onChange={x => patch({ outrasEspecialidades: x.target.checked ? [...(d.outrasEspecialidades ?? []), e.id] : d.outrasEspecialidades?.filter(i => i !== e.id) })} /><span>{e.nome}</span></label>)}</div></Grupo>}
+        <OutrasEspecialidades especialidades={dados.especialidades} principal={nomeEsp(d.especialidadeId)} valor={outras} onChange={setOutras} />
+        <EscolhaTumores valor={d.tumores ?? []} onChange={tumores => patch({ tumores })} sugestoes={visao.banco.profissionais.flatMap(x => x.tumores ?? [])} />
         <Campo rotulo="Conselho"><input maxLength={12} value={d.conselho ?? ''} onChange={e => patch({ conselho: e.target.value.toUpperCase() })} placeholder="CRM, CRN, CRP…" /></Campo>
         <Campo rotulo="Número do registro"><input inputMode="numeric" pattern="[0-9]*" maxLength={15} value={d.registro ?? ''} onChange={e => patch({ registro: e.target.value })} /></Campo>
         <Campo rotulo="UF do registro"><select value={d.uf ?? ''} onChange={e => patch({ uf: e.target.value })}><option value="">Não informada</option>{states.map(s => <option key={s}>{s}</option>)}</select></Campo>
@@ -303,6 +325,102 @@ function FormEspecialidade({ clinicaId, id, fechar }: { clinicaId: string; id?: 
   return <Dialogo titulo={esp ? 'Editar especialidade' : 'Cadastrar especialidade'} descricao="Especialidades organizam os profissionais desta clínica." fechar={fechar} alterado={r.alterado} onSalvar={salvar} onExcluir={excluir || undefined} rotuloExcluir={esp?.nome} ocupado={r.ocupado} erro={r.erro}>
     <div className="form-grid"><Campo rotulo="Nome" wide><input required maxLength={150} value={r.d.nome} onChange={e => r.patch({ nome: e.target.value })} placeholder="Ex.: Mastologia" /></Campo></div>
   </Dialogo>;
+}
+
+// --- outras especialidades: uma linha por especialidade; "Adicionar" abre mais uma ---
+
+function OutrasEspecialidades({ especialidades, principal, valor, onChange }: { especialidades: Especialidade[]; principal: string; valor: string[]; onChange: (v: string[]) => void }) {
+  const lista = useId();
+  const [foco, setFoco] = useState(-1);
+  const linhas = useRef<(HTMLInputElement | null)[]>([]);
+  useEffect(() => { if (foco >= 0) { linhas.current[foco]?.focus(); setFoco(-1); } }, [foco]);
+  const existe = (nome: string) => especialidades.find(e => slug(e.nome) === slug(nome));
+  const repetida = (nome: string, k: number) => !!slug(nome) && (slug(nome) === slug(principal) || valor.some((x, i) => i < k && slug(x) === slug(nome)));
+  const usadas = new Set([principal, ...valor].map(slug));
+  const trocar = (k: number, v: string) => onChange(valor.map((x, i) => i === k ? v : x));
+  const adicionar = () => { const vazia = valor.findIndex(x => !x.trim()); if (vazia >= 0) { setFoco(vazia); return; } onChange([...valor, '']); setFoco(valor.length); };
+  return <fieldset className="field wide extra-esp">
+    <legend>Outras especialidades <small>Além da principal. Escolha da lista ou digite uma nova: ela é cadastrada na clínica ao salvar.</small></legend>
+    {valor.length > 0 && <div className="extra-esp-list">{valor.map((nome, k) => {
+      const igual = existe(nome);
+      const dup = repetida(nome, k);
+      return <div key={k} className="extra-esp-row">
+        <span className="extra-esp-n" aria-hidden="true">{k + 2}</span>
+        <input ref={el => { linhas.current[k] = el; }} list={lista} value={nome} maxLength={150} onChange={e => trocar(k, e.target.value)} onBlur={() => { if (igual && igual.nome !== nome) trocar(k, igual.nome); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); adicionar(); } }} placeholder="Ex.: Cirurgia Oncológica" aria-label={`Outra especialidade ${k + 1}`} aria-invalid={dup || undefined} />
+        {nome.trim() && (dup ? <Chip tom="aviso">Repetida</Chip> : !igual && <Chip tom="verde">Nova</Chip>)}
+        <button type="button" className="icon-button" onClick={() => onChange(valor.filter((_, i) => i !== k))} aria-label={`Remover ${nome.trim() || 'especialidade em branco'}`}><X size={15} /></button>
+      </div>;
+    })}</div>}
+    <datalist id={lista}>{especialidades.filter(e => !usadas.has(slug(e.nome))).map(e => <option key={e.id} value={e.nome} />)}</datalist>
+    <button type="button" className="button secondary add-row" onClick={adicionar}><Plus size={15} />Adicionar especialidade</button>
+  </fieldset>;
+}
+
+// --- divisão de tumor: lista padrão da oncologia + "Outro, qual?" (sem diferenciar maiúsculas) ---
+
+function EscolhaTumores({ valor, onChange, sugestoes = [] }: { valor: string[]; onChange: (v: string[]) => void; sugestoes?: string[] }) {
+  const padrao = DIVISOES_TUMOR.map(d => d.nome);
+  const ePadrao = (t: string) => padrao.some(x => slug(x) === slug(t));
+  const extras = valor.filter(v => !ePadrao(v));
+  const [outro, setOutro] = useState(extras.length > 0);
+  const [qual, setQual] = useState('');
+  const [aviso, setAviso] = useState('');
+  const lista = useId();
+  const campo = useRef<HTMLInputElement>(null);
+  // grafias já usadas na rede: "tumores ósseos" digitado vira o "Tumores ósseos" que já existe
+  const conhecidas = unicosPorNome([...padrao, ...valor, ...sugestoes]);
+  const alternar = (t: string, on: boolean) => onChange(on ? [...valor, t] : valor.filter(x => x !== t));
+  const incluir = () => {
+    const t = qual.replace(/\s+/g, ' ').trim();
+    if (!t) return;
+    const igual = conhecidas.find(x => slug(x) === slug(t));
+    const nome = (igual ?? capitalizar(t)).slice(0, 80);
+    if (valor.some(x => slug(x) === slug(nome))) setAviso(`${nome} já está marcada.`);
+    else { onChange([...valor, nome]); setAviso(igual && igual !== t ? `Adicionada como “${igual}”.` : ''); }
+    setQual('');
+    campo.current?.focus();
+  };
+  const marcarOutro = (on: boolean) => {
+    setOutro(on); setAviso('');
+    if (on) focar.current = true;
+    else onChange(valor.filter(ePadrao));
+  };
+  const focar = useRef(false);
+  useEffect(() => { if (outro && focar.current) { focar.current = false; campo.current?.focus(); } }, [outro]);
+  return <fieldset className="field wide tumor-field">
+    <legend>Divisão de tumor <small>Para a recepção saber com quem marcar. Marque todas que o profissional atende.</small></legend>
+    <div className="check-pills">
+      {padrao.map(t => <label key={t} className="check-pill tumor"><input type="checkbox" checked={valor.includes(t)} onChange={e => alternar(t, e.target.checked)} /><span>{t}</span></label>)}
+      {extras.map(t => <label key={t} className="check-pill tumor"><input type="checkbox" checked onChange={() => alternar(t, false)} /><span>{t}</span></label>)}
+      <label className="check-pill tumor other"><input type="checkbox" checked={outro} onChange={e => marcarOutro(e.target.checked)} /><span><Plus size={13} />Outro</span></label>
+    </div>
+    {outro && <div className="tumor-other">
+      <label className="tumor-other-label" htmlFor={`${lista}-qual`}>Qual?</label>
+      <input id={`${lista}-qual`} ref={campo} list={lista} value={qual} maxLength={80} onChange={e => { setQual(e.target.value); setAviso(''); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); incluir(); } }} placeholder="Ex.: Tumores ósseos, Retinoblastoma" />
+      <datalist id={lista}>{conhecidas.filter(x => !ePadrao(x) && !valor.some(v => slug(v) === slug(x))).map(x => <option key={x} value={x} />)}</datalist>
+      <button type="button" className="button secondary" onClick={incluir} disabled={!qual.trim()}><Plus size={15} />Adicionar</button>
+    </div>}
+    {outro && <p className="form-hint" role="status">{aviso || 'Pode digitar em maiúsculas ou minúsculas: “MAMA” ou “mama” marcam Mama.'}</p>}
+  </fieldset>;
+}
+
+// --- foto do profissional: arquivo ou arrastar e soltar; recorte quadrado no navegador ---
+
+function EnvioFoto({ nome, valor, onChange }: { nome: string; valor?: string; onChange: (v: string | undefined) => void }) {
+  const [erro, setErro] = useState('');
+  const [sobre, setSobre] = useState(false);
+  const arquivo = useRef<HTMLInputElement>(null);
+  const ler = async (f?: File) => { if (!f) return; setErro(''); try { onChange(await reduzirFoto(f)); } catch (e) { setErro((e as Error).message); } };
+  return <div className="photo-upload wide">
+    <button type="button" className={`photo-drop${sobre ? ' over' : ''}`} onClick={() => arquivo.current?.click()} aria-label={valor ? 'Trocar foto do profissional' : 'Enviar foto do profissional'}
+      onDragOver={e => { e.preventDefault(); setSobre(true); }} onDragLeave={() => setSobre(false)} onDrop={e => { e.preventDefault(); setSobre(false); ler(e.dataTransfer.files?.[0]); }}>
+      <span className="photo-frame"><Avatar nome={nome || '?'} foto={valor} large /><span className="photo-badge" aria-hidden="true"><ImagePlus size={14} /></span></span>
+      <span className="photo-text"><strong>{valor ? 'Trocar foto' : 'Foto do profissional'}</strong><small>Clique ou arraste uma imagem. PNG, JPG ou WebP — recortada em quadrado.</small></span>
+    </button>
+    <input ref={arquivo} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => { ler(e.target.files?.[0]); e.target.value = ''; }} />
+    {valor && <button type="button" className="text-button danger" onClick={() => onChange(undefined)}>Remover foto</button>}
+    {erro && <p className="form-error">{erro}</p>}
+  </div>;
 }
 
 // --- logo: envio de arquivo (reduzido no navegador) ou uma das logos da instalação ---

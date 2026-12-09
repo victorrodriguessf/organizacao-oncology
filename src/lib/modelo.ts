@@ -63,13 +63,36 @@ export type Exame = {
   atualizadoPor?: string;
 };
 // `atende` mapeia subtipo → "c" (consulta), "e" (exame) ou "ce" (ambos)
+// Divisões de tumor mais usadas na oncologia. A ficha aceita outras, digitadas.
+// As palavras ajudam a busca: "próstata" encontra quem atende Urológico.
+export const DIVISOES_TUMOR: { nome: string; palavras: string }[] = [
+  { nome: "Mama", palavras: "mama mamário seio" },
+  { nome: "Ginecológico", palavras: "colo útero endométrio ovário vulva ginecológica" },
+  { nome: "Gastrointestinal alto", palavras: "esôfago estômago gástrico" },
+  { nome: "Colorretal", palavras: "cólon reto intestino anal" },
+  { nome: "Hepatobiliar e pâncreas", palavras: "fígado hepático vesícula vias biliares pâncreas" },
+  { nome: "Pulmão e tórax", palavras: "pulmão pulmonar tórax pleura mesotelioma timo" },
+  { nome: "Cabeça e pescoço", palavras: "boca laringe faringe língua garganta" },
+  { nome: "Urológico", palavras: "próstata rim renal bexiga testículo pênis" },
+  { nome: "Sistema nervoso central", palavras: "cérebro cerebral glioma neuro" },
+  { nome: "Pele e melanoma", palavras: "pele melanoma carcinoma basocelular" },
+  { nome: "Sarcomas", palavras: "sarcoma osso ósseo partes moles" },
+  { nome: "Hematológico", palavras: "linfoma leucemia mieloma sangue" },
+  { nome: "Tireoide e endócrinos", palavras: "tireoide adrenal endócrino" },
+  { nome: "Neuroendócrinos", palavras: "neuroendócrino carcinoide" },
+];
+
 export type Profissional = {
   id: string;
   clinicaId: string;
   especialidadeId: string;
   // especialidades além da principal (a planilha traz médicos com mais de uma)
   outrasEspecialidades?: string[];
+  // divisões de tumor que o profissional trata (oncologia): orienta para quem marcar
+  tumores?: string[];
   nome: string;
+  // foto enviada pela interface: quadrada, reduzida no navegador (data URL WebP)
+  foto?: string;
   conselho?: string;
   registro?: string;
   uf?: string;

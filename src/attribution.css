@@ -12,7 +12,7 @@
 }
 
 .guide-footer-credit a {
-  color: #557a62;
+  color: var(--primary-text);
   font-weight: 600;
 }
 

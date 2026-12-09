@@ -1,1 +1,26 @@
-<!doctype html><!-- Copyright © 2026 Victor Rodrigues (@victorrodriguessf). Consulte LICENSE. --><html lang="pt-BR"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#17584e"/><meta name="description" content="Organização Oncology — consulta integrada da base administrativa e comercial."/><title>Organização · Oncology Group</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!doctype html>
+<!-- Copyright © 2026 Victor Rodrigues (@victorrodriguessf). Consulte LICENSE. -->
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1f5fae" />
+  <meta name="description" content="Organização Oncology — consulta integrada da base administrativa e comercial." />
+  <title>Organização · Oncology Group</title>
+  <script>
+    // aplica o tema salvo antes da primeira pintura, para a tela não piscar
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('oncology:tema'); } catch (e) {}
+      if (t !== 'claro' && t !== 'escuro') t = 'claro';
+      var r = document.documentElement;
+      r.dataset.theme = t === 'escuro' ? 'dark' : 'light';
+      r.style.colorScheme = t === 'escuro' ? 'dark' : 'light';
+    })();
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

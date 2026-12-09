@@ -14,6 +14,12 @@ O arquivo `LICENSE` permite uso interno, manutenção, modificação e implanta�
 
 A entrega do repositório, de senhas ou de uma cópia do código não apaga a autoria original nem constitui, sozinha, cessão total dos direitos patrimoniais. A legislação brasileira exige instrumento escrito para a transmissão total e definitiva. Eventuais direitos patrimoniais decorrentes de relações contratuais ou fatos não documentados no repositório devem ser examinados separadamente; este documento não inventa nem substitui tais instrumentos.
 
+## Autorização à Oncology Group
+
+O item 4 do `LICENSE` autoriza expressamente a Oncology Group (organizações, clínicas e unidades) a publicar, modificar, adaptar e implantar o software. A condição é creditar o autor original em tudo o que for feito a partir dele: interface, documentação, repositórios e materiais de apresentação, divulgação ou treinamento. A autorização não é exclusiva e não transfere a autoria nem os direitos patrimoniais. Pela Lei nº 9.610/1998, os negócios sobre direitos autorais são interpretados restritivamente (art. 4º) e a transferência de direitos depende de contrato escrito (art. 49).
+
+Atenção: pela Lei nº 9.609/1998, art. 4º, salvo estipulação em contrário, os direitos sobre programa desenvolvido durante contrato de trabalho ou de prestação de serviços pertencem ao empregador ou contratante. Isso vale quando o desenvolvimento era a atividade prevista no contrato ou decorria da natureza do cargo. Se houver vínculo desse tipo com a Oncology Group ou com empresa do grupo, examine-o com um advogado. O direito de ser indicado como autor permanece com a pessoa que criou o programa (Lei nº 9.610/1998, arts. 24 e 27).
+
 ## Contribuições de terceiros incorporadas
 
 As funcionalidades de guia comercial foram incorporadas a partir de código de terceiro, com autorização do respectivo autor, que dispensou a menção ao seu nome. Elas estão listadas em `NOTICE.md`, na seção "Alterações relevantes e seus autores", e não são de autoria do autor original deste projeto. Guarde a autorização junto dos demais registros de titularidade.

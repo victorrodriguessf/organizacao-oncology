@@ -46,12 +46,12 @@ export function Convenios() {
       const n = (s: string) => grupos.find(g => g.status === s)?.planos.length ?? 0;
       const redes = resumoRedes(c, dados);
       const comMedico = redes.filter(r => r.consultas || r.exames).length;
-      const quem = dados.profissionais.filter(p => c.subtipos.some(s => p.atende[s.id])).map(p => p.nome);
+      const quem = dados.profissionais.filter(p => c.subtipos.some(s => p.atende[s.id]));
       const semGrupos = !n('atende') && !n('somente_exames') && !n('nao_atende');
       return <Link key={c.id} to={unidadeLink(clinicaId, `/convenios/${encodeURIComponent(c.id)}`)} className="payer-card">
         <div className="payer-card-top"><LogoMarca nome={c.nome} logo={c.logo} cor={c.cor} tamanho="lg" /><span className="round-arrow"><ArrowUpRight size={18} /></span></div>
         <h3>{c.nome}</h3><p>Manual e regras da carteirinha</p>
-        <PilhaAvatares nomes={quem} />
+        <PilhaAvatares pessoas={quem} />
         <Linhas itens={[
           { rotulo: 'Redes cadastradas', valor: redes.length },
           { rotulo: 'Redes com médico', valor: comMedico, tom: comMedico ? undefined : 'aviso' },

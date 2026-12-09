@@ -2,13 +2,25 @@
 // Componentes de interface no visual do Organização Oncology. Comportamentos (seletor com busca,
 // "atualizado há", destaque da busca, observação interna).
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, ChevronRight, Lock, Search, ShieldCheck, Stethoscope, X, LayoutGrid } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Lock, Ribbon, Search, ShieldCheck, Stethoscope, X, LayoutGrid } from 'lucide-react';
 import { DIAS, type DadosClinica } from './lib/modelo';
 import { combina, DIAS_PARA_REVISAR, iniciais, subtipoInfo, tempoDesde, trechosDestaque } from './lib/regras';
 
-export type Tom = 'neutro' | 'verde' | 'exame' | 'aviso' | 'perigo' | 'escuro';
+export type Tom = 'neutro' | 'verde' | 'exame' | 'aviso' | 'perigo' | 'escuro' | 'tumor';
 export function Chip({ children, tom = 'neutro', solido = false, title }: { children: ReactNode; tom?: Tom; solido?: boolean; title?: string }) {
   return <span className={`chip chip-${tom}${solido ? ' solid' : ''}`} title={title}>{children}</span>;
+}
+
+// Divisões de tumor do profissional (oncologia), em destaque próprio
+export function DivisoesTumor({ tumores, max, rotulo = false }: { tumores?: string[]; max?: number; rotulo?: boolean }) {
+  if (!tumores?.length) return null;
+  const mostrar = max ? tumores.slice(0, max) : tumores;
+  const resto = tumores.length - mostrar.length;
+  return <span className="tumor-row" aria-label={`Divisão de tumor: ${tumores.join(', ')}`}>
+    {rotulo && <small>Divisão de tumor</small>}
+    {mostrar.map(t => <Chip key={t} tom="tumor"><Ribbon size={12} />{t}</Chip>)}
+    {resto > 0 && <Chip tom="tumor" title={tumores.slice(mostrar.length).join(', ')}>+{resto}</Chip>}
+  </span>;
 }
 
 export function Empty({ title, children, action, icon }: { title: string; children?: ReactNode; action?: ReactNode; icon?: ReactNode }) {
@@ -24,11 +36,12 @@ export function Query({ value, onChange, placeholder, label, autoFocus, inputRef
 export function LogoMarca({ nome, logo, cor, tamanho = 'md' }: { nome: string; logo?: string; cor?: string; tamanho?: 'sm' | 'md' | 'lg' }) {
   return logo
     ? <span className={`brand-mark ${tamanho} with-image`}><img src={logo} alt="" /></span>
-    : <span className={`brand-mark ${tamanho}`} style={{ background: cor ?? '#2f6b52' }} aria-hidden="true">{iniciais(nome)}</span>;
+    : <span className={`brand-mark ${tamanho}`} style={{ background: cor ?? 'var(--primary)' }} aria-hidden="true">{iniciais(nome)}</span>;
 }
 
-export function Avatar({ nome, large = false }: { nome: string; large?: boolean }) {
-  return <div className={`person-avatar${large ? ' large' : ''}`} aria-hidden="true">{iniciais(nome)}</div>;
+// Foto do profissional quando houver; senão, as iniciais
+export function Avatar({ nome, large = false, foto }: { nome: string; large?: boolean; foto?: string }) {
+  return <div className={`person-avatar${large ? ' large' : ''}${foto ? ' with-photo' : ''}`} aria-hidden="true">{foto ? <img src={foto} alt="" loading="lazy" decoding="async" /> : iniciais(nome)}</div>;
 }
 
 export function Atualizado({ em, por }: { em?: string; por?: string }) {

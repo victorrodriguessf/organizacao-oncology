@@ -4,15 +4,15 @@ import { test, expect, type Page } from '@playwright/test';
 
 const entrar = async (page: Page, login: string, destino = '/') => {
  await page.goto(destino);
- await page.getByLabel('Login', { exact: true }).fill(login); await page.getByLabel('Senha', { exact: true }).fill('demo');
- await page.getByRole('button', { name: 'Acessar base de dados' }).click();
+ await page.getByLabel('Usuário', { exact: true }).fill(login); await page.getByLabel('Senha', { exact: true }).fill('demo');
+ await page.getByRole('button', { name: 'Entrar' }).click();
 };
 const semEstouro = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 const busca = (page: Page) => page.getByRole('searchbox', { name: /Buscar por médico/ }).or(page.getByLabel(/Buscar por médico/)).first();
 
 test('home lists the units by organization with the authorship credit', async ({ page }) => {
  await entrar(page, 'administrador');
- await expect(page.getByRole('heading', { name: /Pessoas que cuidam/ })).toBeVisible();
+ await expect(page.getByRole('heading', { name: 'Guia comercial', level: 1 })).toBeVisible();
  await expect(page.getByText('Victor Rodrigues').first()).toBeVisible();
  expect(await page.locator('.unit-tile').count()).toBeGreaterThanOrEqual(5);
  await page.locator('.unit-tile', { hasText: 'COMN' }).first().click();
@@ -131,7 +131,7 @@ test('administrator manages users and units', async ({ page }) => {
 test('main screens fit a phone', async ({ page }) => {
  await page.setViewportSize({ width: 390, height: 844 });
  await entrar(page, 'administrador');
- await expect(page.getByRole('heading', { name: /Pessoas que cuidam/ })).toBeVisible(); await semEstouro(page);
+ await expect(page.getByRole('heading', { name: 'Guia comercial', level: 1 })).toBeVisible(); await semEstouro(page);
  for (const rota of ['/unidades/comn', '/unidades/comn/especialidades', '/unidades/comn/convenios', '/unidades/comn/exames', '/clinicas', '/usuarios']) {
   await page.goto(rota); await page.waitForLoadState('networkidle'); await semEstouro(page);
  }

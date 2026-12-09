@@ -39,6 +39,29 @@ export const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "
 
 export const slug = (t: string) => semAcento(t).trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
+// "cirurgia oncológica", "CIRURGIA ONCOLÓGICA" e "tumores ÓSSEOS" viram "Cirurgia Oncológica" / "Tumores Ósseos";
+// siglas curtas (SNC, GIST) e grafias mistas dentro da palavra (McCune) ficam como estão
+const PEQUENAS = new Set(["a", "as", "o", "os", "e", "de", "da", "das", "do", "dos", "em", "na", "no", "com"]);
+export function capitalizar(t: string) {
+  const limpo = t.replace(/\s+/g, " ").trim();
+  // tudo em maiúsculas ("CIRURGIA ONCOLÓGICA") não tem sigla a preservar, salvo uma palavra curta sozinha ("GIST")
+  const gritado = limpo === limpo.toLocaleUpperCase("pt-BR") && limpo.includes(" ");
+  return limpo.split(" ").map((w, i) => {
+    const min = w.toLocaleLowerCase("pt-BR");
+    if (i > 0 && PEQUENAS.has(min)) return min;
+    const sigla = !gritado && w === w.toLocaleUpperCase("pt-BR") && w.length <= 4;
+    if (sigla && w !== min) return w;
+    if (w !== min && w !== w.toLocaleUpperCase("pt-BR") && w.slice(1) !== w.slice(1).toLocaleLowerCase("pt-BR")) return w;
+    return min.charAt(0).toLocaleUpperCase("pt-BR") + min.slice(1);
+  }).join(" ");
+}
+
+// tira repetidos sem olhar maiúsculas, acentos e espaços; fica a primeira grafia
+export function unicosPorNome(lista: string[]) {
+  const vistos = new Set<string>();
+  return lista.filter((t) => { const k = slug(t); if (!k || vistos.has(k)) return false; vistos.add(k); return true; });
+}
+
 export const palavras = (t: string) => semAcento(t).split(/[^a-z0-9]+/).filter(Boolean);
 
 // Um erro de digitação: troca, falta, sobra ou inversão de duas letras vizinhas
