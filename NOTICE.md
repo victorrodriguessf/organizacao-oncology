@@ -51,4 +51,5 @@ Esta etapa foi feita sob a direção de Victor Rodrigues, com auxílio do Claude
 - campo "Divisão de tumor" com "Outro, qual?" e filtro na busca;
 - várias especialidades secundárias por profissional;
 - renomeação para "Guia Comercial";
+- modo de apresentação na Vercel (`app.ts`, `vercel/`, `scripts/vercel-build.mjs`, `vercel.json`);
 - janela "Sobre o sistema", com o crédito ao autor original e a licença completa, e a meta tag `author` no HTML.

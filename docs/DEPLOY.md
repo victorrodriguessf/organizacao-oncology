@@ -27,6 +27,31 @@ npm start
 
 Em ambiente serverless, instâncias podem iniciar, encerrar e executar em paralelo. Arquivos do pacote não são um banco de dados durável e memória local não é compartilhada.
 
+## Apresentação na Vercel (somente demonstração)
+
+Há um modo pronto para **apresentar** o sistema na Vercel, com dados fictícios e senha `demo` para todos os usuários. Ele não serve para uso real.
+
+| Arquivo | Função |
+| --- | --- |
+| `app.ts` | Monta a API e a autenticação sem ligar o servidor (usado pelo `server.ts` e pela Vercel) |
+| `vercel/funcao.ts` | Função da Vercel: demonstração em `/tmp`, sessões sem estado, atrás de proxy HTTPS |
+| `scripts/vercel-build.mjs` | Gera `.vercel/output` (Build Output API v3): telas, função num arquivo só e rotas |
+| `vercel.json` | Diz à Vercel para usar esse build |
+
+Passo a passo:
+
+1. Importe o repositório na Vercel (**Add New… → Project**). A configuração vem do `vercel.json`; não mude o preset nem os comandos.
+2. Em **Settings → Environment Variables**, crie `GUIDE_JWT_SECRET` com 128 caracteres hexadecimais. Para gerar a chave: `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"`.
+3. Faça o deploy. Para conferir o build localmente: `node scripts/vercel-build.mjs`.
+
+Limitações conhecidas:
+
+- cada instância grava no próprio `/tmp`;
+- quando uma instância nova acorda, os dados voltam ao ponto zero;
+- se a Vercel abrir mais de uma instância ao mesmo tempo, uma alteração pode não aparecer na outra, ou o salvamento pode acusar conflito;
+- o login continua valendo entre instâncias, porque usa a mesma chave;
+- sair apaga o cookie, mas não revoga o token até ele expirar (8 horas).
+
 ## Caminhos de implantação
 
 ### Servidor persistente
@@ -65,7 +90,9 @@ Possíveis categorias de serviço são banco PostgreSQL gerenciado, provedor de 
 | `GUIDE_LIBRARY` | `<raiz>/data/library.json` | Planilha extraída usada na primeira execução e na sincronização |
 | `GUIDE_DEMO` | — | `1` liga a demonstração com dados fictícios (`npm run demo`) |
 
-Não há suporte atual a usuário, senha ou segredo JWT via variável de ambiente.
+| `GUIDE_JWT_SECRET` | — | Só na Vercel (`vercel/funcao.ts`): chave fixa das sessões, em hexadecimal |
+
+Fora da Vercel, não há suporte atual a usuário, senha ou segredo JWT via variável de ambiente.
 
 ## Checklist antes de produção
 

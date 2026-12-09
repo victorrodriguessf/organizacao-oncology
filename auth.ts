@@ -28,7 +28,9 @@ async function conta(senha: string, trocarSenha = true): Promise<Conta> {
 }
 
 // pedirTroca: a senha inicial é provisória (admin/admin); na demonstração as senhas "demo" valem como estão
-export async function createAuth(directory: string, store: BancoStore, senhasIniciais: Record<string, string> = { admin: 'admin' }, pedirTroca = true) {
+// extra.jwtSecret: chave fixa vinda do ambiente (várias instâncias assinam e conferem com a mesma chave)
+// extra.sessoesSemEstado: a sessão vale pela assinatura e validade do token; sair apaga o cookie, mas não revoga o token
+export async function createAuth(directory: string, store: BancoStore, senhasIniciais: Record<string, string> = { admin: 'admin' }, pedirTroca = true, extra: { jwtSecret?: string; sessoesSemEstado?: boolean } = {}) {
   const file = path.join(directory, 'credenciais.json');
   async function gravar(dados: Credenciais) {
     await mkdir(directory, { recursive: true });
@@ -51,7 +53,8 @@ export async function createAuth(directory: string, store: BancoStore, senhasIni
     return dados;
   }
   let credenciais = await carregar();
-  const secret = Buffer.from(credenciais.jwtSecret, 'hex');
+  if (extra.jwtSecret !== undefined && !/^[a-f0-9]{64,}$/i.test(extra.jwtSecret)) throw new Error('A chave de sessão precisa ter pelo menos 64 caracteres hexadecimais.');
+  const secret = Buffer.from(extra.jwtSecret ?? credenciais.jwtSecret, 'hex');
   if (secret.length < 32) throw new Error('Configuração de autenticação inválida.');
   // fila: duas trocas de senha ao mesmo tempo não se sobrescrevem
   let fila: Promise<unknown> = Promise.resolve();
@@ -72,7 +75,7 @@ export async function createAuth(directory: string, store: BancoStore, senhasIni
     if (!token) throw new Error('Sessão ausente');
     const { payload } = await jwtVerify(token, secret, { algorithms: ['HS256'], issuer: ISSUER, audience: AUDIENCE, requiredClaims: ['exp', 'iat', 'jti', 'sub'] });
     const registro = payload.jti ? sessions.get(payload.jti) : undefined;
-    if (!registro || registro.exp !== payload.exp || registro.usuarioId !== payload.sub || payload.exp! <= Math.floor(Date.now() / 1000)) throw new Error('Sessão inválida');
+    if (!extra.sessoesSemEstado && (!registro || registro.exp !== payload.exp || registro.usuarioId !== payload.sub || payload.exp! <= Math.floor(Date.now() / 1000))) throw new Error('Sessão inválida');
     // o papel e as clínicas vêm do cadastro atual: mudar o usuário vale já na próxima requisição
     const usuario = await store.usuario(payload.sub!);
     if (!usuario || !credenciais.contas[usuario.id]) throw new Error('Usuário removido');

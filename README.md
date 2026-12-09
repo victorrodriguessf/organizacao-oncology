@@ -123,6 +123,8 @@ npm run test:e2e       # sobe a demonstração na porta 3100, numa pasta nova em
 
 `npm start` serve o build e a API na mesma origem. Hospedar apenas `dist/` não funciona, porque o guia depende de `/api`.
 
+Para **apresentar** o guia na Vercel, há um modo de demonstração pronto (`vercel.json`). Ele usa dados fictícios, que voltam ao ponto zero quando o servidor reinicia. Veja [Deploy](docs/DEPLOY.md#apresentação-na-vercel-somente-demonstração).
+
 ## Stack e arquivos
 
 React 19, TypeScript, Vite 6, Tailwind CSS 4, React Router 7, Lucide React e Anime.js 4. O Express serve a API e a autenticação local, com JWT `jose` em cookie `HttpOnly`. A extração usa Python 3 e a biblioteca padrão.
