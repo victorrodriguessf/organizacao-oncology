@@ -230,6 +230,7 @@ const PROFISSIONAIS: Profissional[] = [
     id: "prof-mvb3084bm53mj",
     clinicaId: "comn",
     nome: "TERESA CRISTINA ANDRADE DE OLIVEIRA",
+    tumores: ["Mama"],
     especialidadeId: "esp-mvb2rb0t3u25i",
     horarios: [
       { dia: "Seg", inicio: "14:30", fim: "17:00" },
@@ -251,6 +252,7 @@ const PROFISSIONAIS: Profissional[] = [
     id: "prof-mvb39tc9f67ik",
     clinicaId: "oncy",
     nome: "DANIELLI DE ALMEIDA MATIAS",
+    tumores: ["Mama", "Ginecológico"],
     especialidadeId: "esp-mvb2ruhwfs34i",
     horarios: [
       { dia: "Ter", inicio: "08:00", fim: "12:00" },
@@ -275,6 +277,7 @@ const PROFISSIONAIS: Profissional[] = [
     id: "prof-mvb3ndss07n86",
     clinicaId: "promater",
     nome: "Frank Cavalcanti Bahia Filho",
+    tumores: ["Hematológico"],
     especialidadeId: "esp-mvb2soprt5q1z",
     horarios: [
       { dia: "Seg", inicio: "12:00", fim: "15:00" },
@@ -310,6 +313,7 @@ const PROFISSIONAIS: Profissional[] = [
     id: "prof-mvb3wd2bm9vm6",
     clinicaId: "oncoclinicas-mossoro",
     nome: "Iago Tavares de Carvalho",
+    tumores: ["Gastrointestinal alto", "Colorretal", "Pulmão e tórax"],
     especialidadeId: "esp-mvb2t7lqb5j8r",
     horarios: [],
     idadeMinima: 15,
@@ -326,6 +330,7 @@ const PROFISSIONAIS: Profissional[] = [
     id: "prof-mvb41znwk31kd",
     clinicaId: "oncoclinicas-mossoro",
     nome: "Layza Luyza de Andrade Belo Aguila",
+    tumores: ["Mama"],
     especialidadeId: "esp-mvb3uq5lzrpdk",
     horarios: [
       { dia: "Seg", inicio: "13:30", fim: "17:00" },
