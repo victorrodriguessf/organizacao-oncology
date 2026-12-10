@@ -308,3 +308,31 @@ export function valorSemCifrao(v?: string): string {
 // Especialidade principal e as demais (médico importado da planilha pode ter mais de uma)
 export const especialidadesDo = (p: Pick<Profissional, "especialidadeId" | "outrasEspecialidades">) =>
   [p.especialidadeId, ...(p.outrasEspecialidades ?? [])];
+
+// --- formatação de documentos e contatos (só para exibir; o banco guarda como veio validado) ---
+export const formatarCnpj = (v?: string) => (v ?? "").replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5");
+export const formatarCep = (v?: string) => (v ?? "").replace(/\D/g, "").replace(/^(\d{5})(\d{3})$/, "$1-$2");
+export function formatarTelefone(v?: string): string {
+  const d = (v ?? "").replace(/\D/g, "");
+  if (d.length === 11) return d.replace(/^(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3");
+  if (d.length === 10) return d.replace(/^(\d{2})(\d{4})(\d{4})$/, "($1) $2-$3");
+  if (d.length === 9) return d.replace(/^(\d{5})(\d{4})$/, "$1-$2");
+  if (d.length === 8) return d.replace(/^(\d{4})(\d{4})$/, "$1-$2");
+  return (v ?? "").trim();
+}
+export const formatarPercentual = (n?: number) => n === undefined ? "" : `${n > 0 ? "+" : ""}${String(n).replace(".", ",")}%`;
+export function enderecoEmLinha(e?: { logradouro?: string; numero?: string; complemento?: string; bairro?: string; cidade?: string; uf?: string; cep?: string }) {
+  if (!e) return "";
+  const rua = [e.logradouro, e.numero].filter(Boolean).join(", ");
+  const cidade = [e.cidade, e.uf].filter(Boolean).join("/");
+  return [[rua, e.complemento].filter(Boolean).join(" – "), e.bairro, cidade, e.cep ? `CEP ${formatarCep(e.cep)}` : ""].filter(Boolean).join(" · ");
+}
+
+// situação do convênio em uma frase (para avisos e etiquetas); vazio quando está normal
+export function avisoSuspensao(c?: { suspensoAtendimento?: boolean; suspensoMarcacao?: boolean }) {
+  if (!c) return "";
+  if (c.suspensoAtendimento && c.suspensoMarcacao) return "Atendimento e marcação suspensos";
+  if (c.suspensoAtendimento) return "Atendimento suspenso";
+  if (c.suspensoMarcacao) return "Marcação suspensa";
+  return "";
+}

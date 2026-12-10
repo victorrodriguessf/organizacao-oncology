@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ChevronRight, FlaskConical, LayoutGrid, Ribbon, Search, ShieldAlert, ShieldCheck, Stethoscope, UserRound, Users } from 'lucide-react';
 import { useUnidade } from '../store';
 import { DIVISOES_TUMOR, type Convenio, type Especialidade, type Exame, type Profissional } from '../lib/modelo';
-import { atende, combina, slug, unicosPorNome, especialidadesDo, gruposPlanosDoConvenio, idsDeRedes, observacoesDoConvenio, pontuacao, resultadoPrincipal, sugestaoParaBusca, sugestoesDePlano } from '../lib/regras';
+import { atende, avisoSuspensao, combina, slug, subtipoInfo, unicosPorNome, especialidadesDo, gruposPlanosDoConvenio, idsDeRedes, observacoesDoConvenio, pontuacao, resultadoPrincipal, sugestaoParaBusca, sugestoesDePlano } from '../lib/regras';
 import { Chip, Destaque, Empty, Indicador, Indicadores, Linhas, LogoMarca, Segmentado, SeletorBusca, SeletorConvenio, SeletorEspecialidade } from '../ui';
 import { CartaoProfissional, fichaLink, useExameAberto } from '../cartoes';
 import { unidadeLink } from './Inicio';
@@ -142,6 +142,7 @@ export function Busca() {
         <SeletorEspecialidade dados={dados} valor={espOk} onChange={setEsp} />
         {tumoresDaUnidade.length > 0 && <SeletorBusca rotulo="Divisão de tumor" valor={tumorOk} onChange={v => { setTumor(v); if (v) { clicouAba.current = true; setSecaoAtiva('profissionais'); } }} vazio="Todas as divisões" placeholder="Buscar divisão de tumor…" icone={<Ribbon size={15} />} atual={<span>{tumorOk}</span>} opcoes={tumoresDaUnidade.map(t => ({ id: t, texto: `${t} ${DIVISOES_TUMOR.find(d => d.nome === t)?.palavras ?? ''}`, rotulo: t }))} />}
       </div>
+      {(() => { const c = subtipo ? subtipoInfo(dados, subtipo)?.convenio : undefined; const aviso = avisoSuspensao(c); return aviso && c ? <div className="info-note danger" role="alert"><ShieldAlert size={17} /><p><strong>{c.nome}: {aviso.toLowerCase()}.</strong> Confira com o faturamento antes de {c.suspensoMarcacao ? 'marcar' : 'atender'}.</p></div> : null; })()}
       <div className="result-tabs" role="tablist" aria-label="Resultados">{ABAS.map(a => <button key={a.id} type="button" role="tab" aria-selected={secaoAtiva === a.id} aria-controls="resultados-busca" className={secaoAtiva === a.id ? 'active' : ''} onClick={() => trocarAba(a.id)}>{a.rotulo}<span>{contagem[a.id]}</span></button>)}</div>
     </section>
     {abertos.length > 0 && <div className="recent-row"><span className="eyebrow">ABERTOS RECENTEMENTE</span>{abertos.map(({ r, nome }) => r.tipo === 'profissional'

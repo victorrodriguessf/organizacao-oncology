@@ -21,7 +21,13 @@ export type Clinica = {
   cor?: string;
   cnpj?: string;
   razaoSocial?: string;
+  cnes?: string;              // 7 dígitos
+  email?: string;
+  contatos?: Contato[];
+  endereco?: Endereco;
 };
+export type Contato = { rotulo: string; telefone: string }; // ex.: Recepção · (84) 3211-0000
+export type Endereco = { cep?: string; logradouro?: string; numero?: string; complemento?: string; bairro?: string; cidade?: string; uf?: string };
 // clinicas vazio = todas; só vale para Administrador e Comercial. A senha fica fora do banco.
 export type Usuario = { id: string; nome: string; login: string; email?: string; papel: Papel; clinicas: string[] };
 
@@ -44,9 +50,36 @@ export type Convenio = {
   subtipos: Subtipo[];
   gruposPlanos?: GrupoPlano[];
   observacoesGerais?: string[];
+  // dados cadastrais da operadora
+  razaoSocial?: string;
+  cnpj?: string;
+  codigoPrestador?: string;   // código da clínica como prestador na operadora
+  registroAns?: string;       // 6 dígitos
+  inscricaoMunicipal?: string;
+  inscricaoEstadual?: string;
+  // situação: todos os papéis veem, inclusive a Recepção
+  suspensoAtendimento?: boolean;
+  suspensoMarcacao?: boolean;
+  cobranca?: Cobranca;
   atualizadoEm?: string;
   atualizadoPor?: string;
 };
+// Regras de cobrança. A Recepção recebe só os dígitos (carteira, guia, senha); valores e tabelas ficam para os demais papéis.
+export type Cobranca = {
+  digitosCarteira?: number;
+  digitosGuia?: number;
+  digitosSenha?: number;
+  tabelaHonorarios?: string;      // CBHPM, AMB 92, Própria…
+  percentualPorte?: number;       // % acrescido ao porte
+  valorUco?: string;              // R$ negociado
+  valorFilme?: string;            // R$ negociado
+  tabelaMedicamentos?: string;    // Brasíndice, CMED, NF…
+  versaoMedicamentos?: string;    // vazio = versão atual
+  percentualMedicamentos?: number; // % sobre a tabela (negativo = desconto)
+};
+export const TABELAS_HONORARIOS = ["CBHPM", "AMB 90", "AMB 92", "AMB 96", "AMB 99", "Própria"];
+export const TABELAS_MEDICAMENTOS = ["Brasíndice", "CMED", "Simpro", "Nota fiscal (NF)", "Unimed", "Própria"];
+export const DIGITOS_COBRANCA = ["digitosCarteira", "digitosGuia", "digitosSenha"] as const;
 export type Exame = {
   id: string;
   clinicaId: string;

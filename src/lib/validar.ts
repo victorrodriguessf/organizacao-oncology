@@ -1,7 +1,7 @@
 // Copyright © 2026 Victor Rodrigues (@victorrodriguessf). Consulte LICENSE.
 // Validação dos dados que chegam pela API: tipos, tamanhos e formatos. Devolve cópias limpas,
 // sem campos a mais. As regras de negócio (permissão, duplicidade) ficam em repositorio.ts.
-import { DIAS, DIVISOES_TUMOR, VERSAO, type Banco, type Clinica, type Convenio, type Especialidade, type Exame, type Fonte, type GrupoPlano, type Horario, type Organizacao, type Papel, type Profissional, type Restricao, type Subtipo, type Usuario } from "./modelo.ts";
+import { DIAS, DIVISOES_TUMOR, VERSAO, type Banco, type Clinica, type Cobranca, type Contato, type Convenio, type Endereco, type Especialidade, type Exame, type Fonte, type GrupoPlano, type Horario, type Organizacao, type Papel, type Profissional, type Restricao, type Subtipo, type Usuario } from "./modelo.ts";
 import { PAPEIS } from "./permissoes.ts";
 import { formatarValor, slug, unicosPorNome } from "./regras.ts";
 
@@ -132,6 +132,43 @@ function grupo(v: unknown): GrupoPlano {
   return { status: status as GrupoPlano["status"], titulo: texto(g.titulo, "título do grupo", 100, true), nota: opcional(g.nota, "aviso do grupo", 500), planos: textos(g.planos, "planos", 500, 200) };
 }
 
+const so = (t: string) => t.replace(/\D/g, "");
+function cnpjDe(v: unknown): string {
+  const cnpj = texto(v, "CNPJ", 25).replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  if (cnpj && !/^[A-Z0-9]{12}\d{2}$/.test(cnpj)) falha("Informe os 14 caracteres do CNPJ ou deixe o campo em branco.");
+  return cnpj;
+}
+function inteiro(v: unknown, campo: string, min: number, max: number): number | undefined {
+  if (v === undefined || v === null || v === "") return undefined;
+  const n = typeof v === "number" ? v : Number(String(v).trim());
+  if (!Number.isInteger(n) || n < min || n > max) falha(`${campo}: informe um número inteiro de ${min} a ${max}.`);
+  return n;
+}
+function percentual(v: unknown, campo: string): number | undefined {
+  if (v === undefined || v === null || v === "") return undefined;
+  const n = typeof v === "number" ? v : Number(String(v).trim().replace("%", "").replace(",", "."));
+  if (!Number.isFinite(n) || n < -100 || n > 1000) falha(`${campo}: informe um percentual entre -100 e 1000.`);
+  return Math.round(n * 100) / 100;
+}
+function cobranca(v: unknown): Cobranca | undefined {
+  if (v === undefined || v === null) return undefined;
+  const c = objeto(v, "regras de cobrança");
+  const r: Cobranca = {
+    digitosCarteira: inteiro(c.digitosCarteira, "Dígitos da carteira", 1, 40),
+    digitosGuia: inteiro(c.digitosGuia, "Dígitos da guia da operadora", 1, 40),
+    digitosSenha: inteiro(c.digitosSenha, "Dígitos da senha", 1, 40),
+    tabelaHonorarios: opcional(c.tabelaHonorarios, "tabela de honorários", 60),
+    percentualPorte: percentual(c.percentualPorte, "Porte"),
+    valorUco: valor(c.valorUco),
+    valorFilme: valor(c.valorFilme),
+    tabelaMedicamentos: opcional(c.tabelaMedicamentos, "tabela de medicamentos", 60),
+    versaoMedicamentos: opcional(c.versaoMedicamentos, "versão da tabela de medicamentos", 60),
+    percentualMedicamentos: percentual(c.percentualMedicamentos, "Percentual dos medicamentos"),
+  };
+  const limpo = Object.fromEntries(Object.entries(r).filter(([, x]) => x !== undefined)) as Cobranca;
+  return Object.keys(limpo).length ? limpo : undefined;
+}
+
 export function convenio(v: unknown): Convenio {
   const c = objeto(v, "convênio");
   const subtipos: Subtipo[] = lista(c.subtipos, "redes", 500).map((x) => {
@@ -145,7 +182,24 @@ export function convenio(v: unknown): Convenio {
     cor, logo: logo(c.logo), subtipos,
     gruposPlanos: c.gruposPlanos === undefined ? undefined : lista(c.gruposPlanos, "grupos de planos", 3).map(grupo),
     observacoesGerais: c.observacoesGerais === undefined ? undefined : textos(c.observacoesGerais, "observações gerais", 100, 1000),
+    ...cadastroConvenio(c),
   };
+}
+function cadastroConvenio(c: Record<string, unknown>): Partial<Convenio> {
+  const ans = so(texto(c.registroAns, "registro ANS", 20));
+  if (ans && ans.length !== 6) falha("O registro ANS tem 6 dígitos.");
+  const r: Partial<Convenio> = {
+    razaoSocial: opcional(c.razaoSocial, "razão social do convênio", 300),
+    cnpj: cnpjDe(c.cnpj) || undefined,
+    codigoPrestador: opcional(c.codigoPrestador, "código do prestador", 40),
+    registroAns: ans || undefined,
+    inscricaoMunicipal: opcional(c.inscricaoMunicipal, "inscrição municipal", 30),
+    inscricaoEstadual: opcional(c.inscricaoEstadual, "inscrição estadual", 30),
+    suspensoAtendimento: c.suspensoAtendimento === true || undefined,
+    suspensoMarcacao: c.suspensoMarcacao === true || undefined,
+    cobranca: cobranca(c.cobranca),
+  };
+  return Object.fromEntries(Object.entries(r).filter(([, x]) => x !== undefined));
 }
 
 export function especialidade(v: unknown): Especialidade {
@@ -160,15 +214,41 @@ export function organizacao(v: unknown): Organizacao {
 
 export function clinica(v: unknown): Clinica {
   const c = objeto(v, "clínica");
-  const cnpj = texto(c.cnpj, "CNPJ", 25).replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-  if (cnpj && !/^[A-Z0-9]{12}\d{2}$/.test(cnpj)) falha("Informe os 14 caracteres do CNPJ ou deixe o campo em branco.");
+  const cnpj = cnpjDe(c.cnpj);
   const razaoSocial = opcional(c.razaoSocial, "razão social", 300);
   if (cnpj && !razaoSocial) falha("Informe a razão social para associar o CNPJ.");
   return {
     id: id(c.id), organizacaoId: id(c.organizacaoId, "organização"), nome: texto(c.nome, "o nome da clínica", 200, true),
     logo: logo(c.logo), cor: typeof c.cor === "string" && COR.test(c.cor) ? c.cor : undefined,
     cnpj: cnpj || undefined, razaoSocial,
+    ...contatoClinica(c),
   };
+}
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function contatoClinica(c: Record<string, unknown>): Partial<Clinica> {
+  const cnes = so(texto(c.cnes, "CNES", 20));
+  if (cnes && cnes.length !== 7) falha("O CNES tem 7 dígitos.");
+  const email = texto(c.email, "e-mail", 200).toLowerCase();
+  if (email && !EMAIL.test(email)) falha("Confira o e-mail da clínica.");
+  const contatos: Contato[] = lista(c.contatos, "contatos", 20).map((x) => {
+    const t = objeto(x, "contato");
+    const telefone = texto(t.telefone, "telefone", 40);
+    if (telefone && !/^[\d\s()+\-.]+$/.test(telefone)) falha("Telefone: use só números, espaços, parênteses e traço.");
+    return { rotulo: texto(t.rotulo, "descrição do contato", 60), telefone };
+  }).filter((x) => x.telefone);
+  let endereco: Endereco | undefined;
+  if (c.endereco !== undefined && c.endereco !== null) {
+    const e = objeto(c.endereco, "endereço");
+    const cep = so(texto(e.cep, "CEP", 12));
+    if (cep && cep.length !== 8) falha("O CEP tem 8 dígitos.");
+    const uf = texto(e.uf, "UF", 2).toUpperCase();
+    if (uf && !/^[A-Z]{2}$/.test(uf)) falha("Confira a UF do endereço.");
+    const cheio: Endereco = { cep: cep || undefined, logradouro: opcional(e.logradouro, "logradouro", 200), numero: opcional(e.numero, "número", 20), complemento: opcional(e.complemento, "complemento", 100), bairro: opcional(e.bairro, "bairro", 100), cidade: opcional(e.cidade, "cidade", 100), uf: uf || undefined };
+    const limpo = Object.fromEntries(Object.entries(cheio).filter(([, x]) => x !== undefined)) as Endereco;
+    endereco = Object.keys(limpo).length ? limpo : undefined;
+  }
+  const r: Partial<Clinica> = { cnes: cnes || undefined, email: email || undefined, contatos: contatos.length ? contatos : undefined, endereco };
+  return Object.fromEntries(Object.entries(r).filter(([, x]) => x !== undefined));
 }
 
 export function usuario(v: unknown): Usuario {

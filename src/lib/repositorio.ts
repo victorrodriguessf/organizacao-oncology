@@ -1,7 +1,7 @@
 // Operações de gravação: funções puras Banco → Banco que conferem a permissão do usuário antes.
 // Aqui rodam no servidor (store.ts), que guarda o resultado em disco;
 // o navegador só pede a operação pela API.
-import type { Banco, Clinica, Convenio, DadosClinica, Especialidade, Exame, Organizacao, Profissional, Usuario } from "./modelo.ts";
+import { DIGITOS_COBRANCA, type Banco, type Clinica, type Convenio, type DadosClinica, type Especialidade, type Exame, type Organizacao, type Profissional, type Usuario } from "./modelo.ts";
 import { podeCriarClinica, podeCriarUsuario, podeEditar, podeVer, podeVerInterno } from "./permissoes.ts";
 import { especialidadesDo, juntarRedes, slug, unirAtendimento } from "./regras.ts";
 
@@ -43,6 +43,12 @@ export function visaoDo(b: Banco, u: Usuario): Banco {
   const ve = new Set(clinicasDo(b, u).map((c) => c.id));
   const tudo = podeVerInterno(u);
   const semInterno = <T extends { observacoesInternas?: string }>({ observacoesInternas: _, ...resto }: T) => resto as T;
+  // Recepção: das regras de cobrança, só os dígitos de carteira, guia e senha (tabelas e valores negociados ficam de fora)
+  const semValores = (c: Convenio): Convenio => {
+    const digitos = Object.fromEntries(DIGITOS_COBRANCA.filter((k) => c.cobranca?.[k] !== undefined).map((k) => [k, c.cobranca![k]]));
+    const { cobranca: _, ...resto } = c;
+    return Object.keys(digitos).length ? { ...resto, cobranca: digitos } : resto;
+  };
   const daClinica = <T extends { clinicaId: string }>(lista: T[]) => lista.filter((x) => ve.has(x.clinicaId));
   const exames = daClinica(b.exames);
   const profissionais = daClinica(b.profissionais);
@@ -52,7 +58,7 @@ export function visaoDo(b: Banco, u: Usuario): Banco {
     clinicas: b.clinicas.filter((c) => ve.has(c.id)),
     usuarios: podeCriarUsuario(u) ? b.usuarios : b.usuarios.filter((x) => x.id === u.id),
     especialidades: daClinica(b.especialidades),
-    convenios: daClinica(b.convenios),
+    convenios: tudo ? daClinica(b.convenios) : daClinica(b.convenios).map(semValores),
     exames: tudo ? exames : exames.map(semInterno),
     profissionais: tudo ? profissionais : profissionais.map(semInterno),
   };

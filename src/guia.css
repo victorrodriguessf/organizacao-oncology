@@ -545,3 +545,44 @@ body.panel-open { overflow: hidden; }
 .tumor-other-label { font-size: 13px; font-weight: 650; color: var(--text); flex: none; }
 .tumor-field .form-hint { margin: 0; }
 @media (max-width: 560px) { .extra-esp-n { display: none; } .tumor-other { flex-wrap: wrap; } .tumor-other input { flex-basis: 100%; } }
+
+/* --- clínica: contatos e endereço; convênio: situação e cobrança --- */
+.contact-list { display: grid; gap: 8px; }
+.contact-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.contact-row input { height: 40px; }
+.field .add-row { justify-self: start; min-height: 38px; margin-top: 4px; }
+.address-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.address-grid .field.wide { grid-column: span 3; }
+.address-grid .field:not(.wide) { grid-column: span 1; }
+.form-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.billing { display: grid; gap: 14px; }
+.billing-title { margin: 6px 0 -4px; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-3); }
+.money-input.suffix span { border-right: 0; border-left: 1px solid var(--border); }
+.table-other { margin-top: 8px; }
+.version-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.version-row input { flex: 1; min-width: 200px; }
+.suspend-on .segmented button.active { background: var(--danger-solid); color: #fff; }
+@media (max-width: 730px) {
+  .address-grid, .form-grid.cols-3 { grid-template-columns: 1fr 1fr; }
+  .address-grid .field.wide { grid-column: 1 / -1; }
+  .contact-row { grid-template-columns: 1fr auto; }
+  .contact-row input:first-child { grid-column: 1 / -1; }
+}
+.info-note.danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+.info-note.danger svg { color: var(--danger); }
+.payer-suspended { margin: 4px 0 0; }
+.payer-heading h1 + .chip { margin: 4px 0 2px; }
+.muted { color: var(--text-3); font-weight: 400; }
+.combo-group .chip { margin-left: auto; font-size: 11px; padding: 1px 8px; }
+.unit-contact { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12.5px; color: var(--text-2); }
+.unit-contact a, .unit-contact span { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; }
+.unit-contact a:hover { color: var(--primary-text); text-decoration: underline; }
+.unit-contact svg { flex: none; color: var(--text-3); }
+.unit-contact small { color: var(--text-3); font-size: 11.5px; }
+.panel > .lines { width: auto; margin: 0; padding: 4px 20px 16px; }
+.lines dd.tone-text-verde { color: var(--ok); }
+.lines dd.tone-text-aviso { color: var(--warn); }
+.lines dd.tone-text-perigo { color: var(--danger); }
+.lines dd { overflow-wrap: anywhere; }
+.billing .segmented { width: fit-content; }
+.field > .add-row { align-self: flex-start; justify-self: start; width: auto; }

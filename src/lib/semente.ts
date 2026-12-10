@@ -11,7 +11,13 @@ const ORGANIZACOES: Organizacao[] = [
 ];
 
 const CLINICAS = [
-  { id: "comn", organizacaoId: "oncologia-mastologia", nome: "COMN", logo: "/logos/comn.webp" },
+  {
+    id: "comn", organizacaoId: "oncologia-mastologia", nome: "COMN", logo: "/logos/comn.webp",
+    // contatos e endereço fictícios, só para a demonstração
+    cnes: "1234567", email: "recepcao@comn.exemplo.com.br",
+    contatos: [{ rotulo: "Recepção", telefone: "8432110000" }, { rotulo: "WhatsApp", telefone: "84999990000" }],
+    endereco: { cep: "59000000", logradouro: "Avenida Exemplo", numero: "1000", complemento: "Sala 101", bairro: "Centro", cidade: "Natal", uf: "RN" },
+  },
   { id: "oncy", organizacaoId: "oncologia-mastologia", nome: "ONCY", logo: "/logos/oncy.webp" },
   { id: "promater", organizacaoId: "promater", nome: "Promater", logo: "/logos/promater.webp" },
   { id: "oncoclinicas", organizacaoId: "oncoclinicas", nome: "Oncoclínicas", logo: "/logos/oncoclinicas.webp" },
@@ -44,6 +50,7 @@ const CONVENIOS: Convenio[] = [
     id: "conv-mvb30cmh0be2n",
     clinicaId: "comn",
     nome: "Assefaz",
+    suspensoMarcacao: true, // demonstração do aviso de suspensão
     cor: "#0b7a69",
     subtipos: [
       { id: "conv-mvb30cmh0be2n-unimed-intercambio", nome: "Unimed Intercâmbio" },
@@ -58,6 +65,10 @@ const CONVENIOS: Convenio[] = [
   {
     id: "conv-mvb31hpicg9qr",
     clinicaId: "comn",
+    // dados cadastrais e de cobrança fictícios, só para a demonstração
+    razaoSocial: "Operadora Exemplo de Saúde S.A.", cnpj: "12345678000190", registroAns: "123456", codigoPrestador: "000123",
+    inscricaoMunicipal: "1234567", inscricaoEstadual: "Isento",
+    cobranca: { digitosCarteira: 17, digitosGuia: 9, digitosSenha: 8, tabelaHonorarios: "CBHPM", percentualPorte: 20, valorUco: "R$ 12,50", valorFilme: "R$ 21,70", tabelaMedicamentos: "Brasíndice", percentualMedicamentos: -10 },
     nome: "Amil",
     cor: "#2d6be0",
     subtipos: [],

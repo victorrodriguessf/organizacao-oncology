@@ -103,7 +103,12 @@ Na tela **Usuários**, o Administrador encontra **Restaurar demonstração**, qu
 - **Plano da ligação:** quem atende informa o plano do paciente uma vez. Esse plano aparece na faixa "Ligação atual" e diz em cada tela se o plano é atendido. "Nova ligação" limpa tudo.
 - **Cadastro do profissional:** além da especialidade principal, aceita várias **outras especialidades**. Basta clicar em "Adicionar especialidade" e escolher uma da clínica ou digitar uma nova, que é cadastrada ao salvar. O cadastro tem ainda foto e **divisão de tumor**: 14 áreas da oncologia mais "Outro, qual?". A comparação de nomes ignora maiúsculas, minúsculas e acentos, para a recepção saber com qual especialista marcar.
 - **Ficha do profissional:** mostra convênios e redes atendidos (consulta ou exame), restrições, horários, exames realizados e observações. Também lista vínculos do mesmo profissional em outras unidades e as células de origem da planilha. "Copiar ficha" gera um texto pronto para colar.
-- **Convênio:** mostra as redes e os planos em quadro, as observações gerais e, por rede, os profissionais e exames cobertos.
+- **Convênio:** mostra as redes e os planos em quadro, as observações gerais e, por rede, os profissionais e exames cobertos. A aba **Dados e cobrança** mostra:
+  - os dados cadastrais da operadora: razão social, CNPJ, registro ANS, código do prestador e inscrições municipal e estadual;
+  - as regras de cobrança: suspensão de atendimento e de marcação, dígitos da carteira, da guia e da senha, tabela de honorários com porte, UCO e filme, e tabela de medicamentos com versão e percentual.
+
+  Um convênio suspenso aparece em destaque na busca, na lista e na página do convênio. A Recepção vê a situação e os dígitos, mas não vê as tabelas nem os valores negociados.
+- **Unidade:** o cadastro da clínica tem CNES, e-mail, telefones e endereço, que aparecem no topo da unidade com links para ligar, mandar e-mail e abrir o mapa.
 - **Exame:** abre num painel lateral (`?exame=`) com preço, preparo, convênios que cobrem e profissionais que realizam.
 - **Importar:** recebe redes coladas da planilha ou de um `.csv`, uma por linha ou no formato médico, rede e atendimento.
 - **Desfazer:** toda alteração feita pela interface pode ser desfeita por alguns minutos.

@@ -6,13 +6,13 @@ import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Building2, ChevronDown, ImagePlus, Plus, Save, Search, Trash2, X } from 'lucide-react';
 import { apiFetch, useAuth } from './auth';
 import { useStore, type Formulario } from './store';
-import { DIAS, DIVISOES_TUMOR, type Convenio, type DadosClinica, type Especialidade, type Exame, type GrupoPlano, type Horario, type Papel, type Profissional, type Restricao, type Usuario } from './lib/modelo';
-import { combina, corDoIndice, capitalizar, formatarValor, gruposPlanosDoConvenio, juntarRedes, montarRedes, novoId, observacoesDoConvenio, slug, unicosPorNome, valorSemCifrao } from './lib/regras';
+import { DIAS, DIVISOES_TUMOR, TABELAS_HONORARIOS, TABELAS_MEDICAMENTOS, type Cobranca, type Contato, type Convenio, type DadosClinica, type Especialidade, type Exame, type GrupoPlano, type Horario, type Papel, type Profissional, type Restricao, type Usuario } from './lib/modelo';
+import { combina, corDoIndice, capitalizar, formatarCep, formatarCnpj, formatarTelefone, formatarValor, gruposPlanosDoConvenio, juntarRedes, montarRedes, novoId, observacoesDoConvenio, slug, unicosPorNome, valorSemCifrao } from './lib/regras';
 import { dadosDaClinica } from './lib/repositorio';
 import { PAPEIS, podeCriarClinica } from './lib/permissoes';
 import { reduzirFoto, reduzirImagem } from './lib/logo';
 import { states, logoOptions } from './guide-types';
-import { Avatar, Chip, Confirmar, LogoMarca, SeletorConvenio } from './ui';
+import { Avatar, Chip, Confirmar, LogoMarca, Segmentado, SeletorConvenio } from './ui';
 
 const separar = (t: string) => t.split(/[\n,]/).map(x => x.trim()).filter(Boolean);
 const linhas = (t: string) => t.split('\n').map(x => x.trim()).filter(Boolean);
@@ -452,6 +452,10 @@ function FormConvenio({ clinicaId, id, fechar }: { clinicaId: string; id?: strin
     atende: g('atende')?.planos.join(', ') ?? '', somente: g('somente_exames')?.planos.join(', ') ?? '',
     nota: g('somente_exames')?.nota ?? 'Não precisa de encaminhamento para a clínica', nao: g('nao_atende')?.planos.join(', ') ?? '',
     observacoes: (c ? observacoesDoConvenio(c) : []).join('\n'),
+    razaoSocial: c?.razaoSocial ?? '', cnpj: formatarCnpj(c?.cnpj), codigoPrestador: c?.codigoPrestador ?? '', registroAns: c?.registroAns ?? '',
+    inscricaoMunicipal: c?.inscricaoMunicipal ?? '', inscricaoEstadual: c?.inscricaoEstadual ?? '',
+    suspensoAtendimento: !!c?.suspensoAtendimento, suspensoMarcacao: !!c?.suspensoMarcacao,
+    cob: cobrancaEmTexto(c?.cobranca),
   }));
   const { d, patch } = r;
   const [removendo, setRemovendo] = useState<string | null>(null);
@@ -472,6 +476,10 @@ function FormConvenio({ clinicaId, id, fechar }: { clinicaId: string; id?: strin
         { status: 'nao_atende', titulo: 'Não atendemos', planos: separar(d.nao) },
       ],
       observacoesGerais: linhas(d.observacoes),
+      razaoSocial: d.razaoSocial, cnpj: d.cnpj, codigoPrestador: d.codigoPrestador, registroAns: d.registroAns,
+      inscricaoMunicipal: d.inscricaoMunicipal, inscricaoEstadual: d.inscricaoEstadual,
+      suspensoAtendimento: d.suspensoAtendimento || undefined, suspensoMarcacao: d.suspensoMarcacao || undefined,
+      cobranca: cobrancaDoTexto(d.cob),
     };
     const ok = await executar('salvarConvenio', [novo], c ? 'Convênio atualizado' : 'Convênio cadastrado');
     if (ok) fechar();
@@ -480,9 +488,21 @@ function FormConvenio({ clinicaId, id, fechar }: { clinicaId: string; id?: strin
   const excluir = c && (() => r.rodar(async () => { const ok = await executar('excluirConvenio', [c.id], `${c.nome} excluído`, { desfazer: true, desfeito: 'Exclusão desfeita' }); if (ok) fechar(); return ok; }));
   return <Dialogo titulo={c ? 'Editar convênio' : 'Cadastrar convênio'} descricao="Manual de atendimento do convênio nesta clínica: planos da carteirinha, redes e observações." fechar={fechar} alterado={r.alterado} onSalvar={salvar} onExcluir={excluir || undefined} rotuloExcluir={c?.nome} ocupado={r.ocupado} erro={r.erro}>
     <Secao n="01" titulo="Identificação">
-      <div className="form-grid"><EnvioLogo nome={d.nome} cor={cor} valor={d.logo} onChange={logo => patch({ logo })} /><Campo rotulo="Nome do convênio" wide><input required maxLength={200} value={d.nome} onChange={e => patch({ nome: e.target.value })} placeholder="Ex.: Unimed" /></Campo></div>
+      <div className="form-grid">
+        <EnvioLogo nome={d.nome} cor={cor} valor={d.logo} onChange={logo => patch({ logo })} />
+        <Campo rotulo="Nome do convênio" wide><input required maxLength={200} value={d.nome} onChange={e => patch({ nome: e.target.value })} placeholder="Ex.: Unimed" /></Campo>
+        <Campo rotulo="Razão social" wide><input maxLength={300} value={d.razaoSocial} onChange={e => patch({ razaoSocial: e.target.value })} placeholder="Nome da operadora no CNPJ" /></Campo>
+        <Campo rotulo="CNPJ"><input maxLength={25} value={d.cnpj} onChange={e => patch({ cnpj: e.target.value })} placeholder="00.000.000/0000-00" /></Campo>
+        <Campo rotulo="Registro ANS" dica="6 dígitos."><input inputMode="numeric" maxLength={6} value={d.registroAns} onChange={e => patch({ registroAns: e.target.value.replace(/\D/g, '').slice(0, 6) })} placeholder="000000" /></Campo>
+        <Campo rotulo="Código do prestador na operadora" wide dica="Código da clínica junto ao convênio, usado nas guias."><input maxLength={40} value={d.codigoPrestador} onChange={e => patch({ codigoPrestador: e.target.value })} /></Campo>
+        <Campo rotulo="Inscrição municipal"><input maxLength={30} value={d.inscricaoMunicipal} onChange={e => patch({ inscricaoMunicipal: e.target.value })} /></Campo>
+        <Campo rotulo="Inscrição estadual"><input maxLength={30} value={d.inscricaoEstadual} onChange={e => patch({ inscricaoEstadual: e.target.value })} placeholder="Ou “Isento”" /></Campo>
+      </div>
     </Secao>
-    <Secao n="02" titulo="Regras de atendimento e planos da carteirinha" sub="Separe por vírgula ou cole a coluna da planilha (um por linha).">
+    <Secao n="02" titulo="Situação e regras de cobrança" sub="A suspensão aparece em destaque para toda a equipe. Tabelas e valores negociados não aparecem para a Recepção.">
+      <EditorCobranca d={d} patch={patch} />
+    </Secao>
+    <Secao n="03" titulo="Regras de atendimento e planos da carteirinha" sub="Separe por vírgula ou cole a coluna da planilha (um por linha).">
       <div className="form-grid">
         <Campo rotulo="Atende consultas e exames" wide><textarea rows={2} value={d.atende} onChange={e => patch({ atende: e.target.value })} placeholder="Ex.: Essencial, Prime, Select" /></Campo>
         <Campo rotulo="Somente exames" wide><textarea rows={2} value={d.somente} onChange={e => patch({ somente: e.target.value })} placeholder="Ex.: Preferencial, Fácil" /></Campo>
@@ -491,7 +511,7 @@ function FormConvenio({ clinicaId, id, fechar }: { clinicaId: string; id?: strin
         <Campo rotulo="Observações gerais" wide dica="Uma por linha."><textarea rows={3} value={d.observacoes} onChange={e => patch({ observacoes: e.target.value })} placeholder={'Biópsia: apenas autorização do procedimento\nDocumentação por e-mail de autorização'} /></Campo>
       </div>
     </Secao>
-    <Secao n="03" titulo="Redes" sub="Usadas nos profissionais e exames. Renomear mantém os vínculos.">
+    <Secao n="04" titulo="Redes" sub="Usadas nos profissionais e exames. Renomear mantém os vínculos.">
       {!d.redes.length && !c?.subtipos.length && <p className="form-hint">Nenhuma rede ainda. Em convênio novo, se ficar vazio, os planos acima viram redes.</p>}
       <div className="net-list">{d.redes.map(rede => {
         const u = uso(rede.id);
@@ -504,6 +524,77 @@ function FormConvenio({ clinicaId, id, fechar }: { clinicaId: string; id?: strin
       {linhasNovas.length > 0 && <p className="form-hint">{qtdNovas} {qtdNovas === 1 ? 'rede nova' : 'redes novas'}; {linhasNovas.length - qtdNovas} já {linhasNovas.length - qtdNovas === 1 ? 'existe' : 'existem'}.</p>}
     </Secao>
   </Dialogo>;
+}
+
+// --- regras de cobrança do convênio: no formulário tudo é texto; ao salvar vira número ---
+
+type CobrancaTexto = { digitosCarteira: string; digitosGuia: string; digitosSenha: string; tabelaHonorarios: string; percentualPorte: string; valorUco: string; valorFilme: string; tabelaMedicamentos: string; versaoEspecifica: boolean; versaoMedicamentos: string; percentualMedicamentos: string };
+const numTexto = (n?: number) => n === undefined ? '' : String(n).replace('.', ',');
+function cobrancaEmTexto(c?: Cobranca): CobrancaTexto {
+  return {
+    digitosCarteira: numTexto(c?.digitosCarteira), digitosGuia: numTexto(c?.digitosGuia), digitosSenha: numTexto(c?.digitosSenha),
+    tabelaHonorarios: c?.tabelaHonorarios ?? '', percentualPorte: numTexto(c?.percentualPorte), valorUco: valorSemCifrao(c?.valorUco), valorFilme: valorSemCifrao(c?.valorFilme),
+    tabelaMedicamentos: c?.tabelaMedicamentos ?? '', versaoEspecifica: !!c?.versaoMedicamentos, versaoMedicamentos: c?.versaoMedicamentos ?? '', percentualMedicamentos: numTexto(c?.percentualMedicamentos),
+  };
+}
+const numDo = (t: string) => t.trim() ? Number(t.trim().replace(',', '.')) : undefined;
+function cobrancaDoTexto(t: CobrancaTexto): Cobranca | undefined {
+  const c: Cobranca = {
+    digitosCarteira: numDo(t.digitosCarteira), digitosGuia: numDo(t.digitosGuia), digitosSenha: numDo(t.digitosSenha),
+    tabelaHonorarios: t.tabelaHonorarios.trim() || undefined, percentualPorte: numDo(t.percentualPorte), valorUco: formatarValor(t.valorUco) || undefined, valorFilme: formatarValor(t.valorFilme) || undefined,
+    tabelaMedicamentos: t.tabelaMedicamentos.trim() || undefined, versaoMedicamentos: t.versaoEspecifica ? t.versaoMedicamentos.trim() || undefined : undefined, percentualMedicamentos: numDo(t.percentualMedicamentos),
+  };
+  const limpo = Object.fromEntries(Object.entries(c).filter(([, x]) => x !== undefined)) as Cobranca;
+  return Object.keys(limpo).length ? limpo : undefined;
+}
+
+// lista suspensa com as tabelas conhecidas e "Outra…", que abre um campo para digitar
+function EscolhaTabela({ rotulo, opcoes, valor, onChange }: { rotulo: string; opcoes: string[]; valor: string; onChange: (v: string) => void }) {
+  const [outra, setOutra] = useState(() => !!valor && !opcoes.includes(valor));
+  return <Campo rotulo={rotulo}>
+    <select value={outra ? '__outra' : valor} onChange={e => { const v = e.target.value; if (v === '__outra') { setOutra(true); onChange(''); } else { setOutra(false); onChange(v); } }}>
+      <option value="">Não informada</option>{opcoes.map(o => <option key={o}>{o}</option>)}<option value="__outra">Outra…</option>
+    </select>
+    {outra && <input className="table-other" aria-label={`${rotulo}: qual`} maxLength={60} value={valor} onChange={e => onChange(e.target.value)} placeholder="Qual tabela?" autoFocus />}
+  </Campo>;
+}
+function Sufixo({ valor, onChange, sufixo, rotulo, placeholder }: { valor: string; onChange: (v: string) => void; sufixo: string; rotulo: string; placeholder?: string }) {
+  return <div className="money-input suffix"><input aria-label={rotulo} inputMode="decimal" value={valor} onChange={e => onChange(e.target.value.replace(/[^\d,.-]/g, ''))} placeholder={placeholder} /><span>{sufixo}</span></div>;
+}
+type RascunhoConvenio = { suspensoAtendimento: boolean; suspensoMarcacao: boolean; cob: CobrancaTexto };
+function EditorCobranca({ d, patch }: { d: RascunhoConvenio; patch: (v: Partial<RascunhoConvenio>) => void }) {
+  const cob = (v: Partial<CobrancaTexto>) => patch({ cob: { ...d.cob, ...v } });
+  const simNao = [{ valor: 'nao' as const, rotulo: 'Não' }, { valor: 'sim' as const, rotulo: 'Sim' }];
+  const digitos = (k: 'digitosCarteira' | 'digitosGuia' | 'digitosSenha', rotulo: string) =>
+    <Campo rotulo={rotulo}><Sufixo rotulo={rotulo} sufixo="dígitos" valor={d.cob[k]} onChange={v => cob({ [k]: v.replace(/\D/g, '').slice(0, 2) })} placeholder="—" /></Campo>;
+  return <div className="billing">
+    <div className="form-grid">
+      <div className={`field${d.suspensoAtendimento ? ' suspend-on' : ''}`}><span>Atendimento suspenso</span><Segmentado rotulo="Atendimento suspenso" valor={d.suspensoAtendimento ? 'sim' : 'nao'} onChange={v => patch({ suspensoAtendimento: v === 'sim' })} opcoes={simNao} /></div>
+      <div className={`field${d.suspensoMarcacao ? ' suspend-on' : ''}`}><span>Marcação suspensa</span><Segmentado rotulo="Marcação suspensa" valor={d.suspensoMarcacao ? 'sim' : 'nao'} onChange={v => patch({ suspensoMarcacao: v === 'sim' })} opcoes={simNao} /></div>
+    </div>
+    <h4 className="billing-title">Quantidade de dígitos</h4>
+    <div className="form-grid cols-3">
+      {digitos('digitosCarteira', 'Carteira')}
+      {digitos('digitosGuia', 'Guia da operadora')}
+      {digitos('digitosSenha', 'Senha do convênio')}
+    </div>
+    <h4 className="billing-title">Honorários</h4>
+    <div className="form-grid">
+      <EscolhaTabela rotulo="Tabela de honorários" opcoes={TABELAS_HONORARIOS} valor={d.cob.tabelaHonorarios} onChange={v => cob({ tabelaHonorarios: v })} />
+      <Campo rotulo="Porte" dica="Percentual acrescido ao porte."><Sufixo rotulo="Porte" sufixo="%" valor={d.cob.percentualPorte} onChange={v => cob({ percentualPorte: v })} placeholder="0" /></Campo>
+      <Campo rotulo="UCO" dica="Valor negociado."><InputMoeda rotulo="UCO" valor={d.cob.valorUco} onChange={v => cob({ valorUco: v })} /></Campo>
+      <Campo rotulo="Filme" dica="Valor negociado."><InputMoeda rotulo="Filme" valor={d.cob.valorFilme} onChange={v => cob({ valorFilme: v })} /></Campo>
+    </div>
+    <h4 className="billing-title">Medicamentos</h4>
+    <div className="form-grid">
+      <EscolhaTabela rotulo="Tabela de medicamentos" opcoes={TABELAS_MEDICAMENTOS} valor={d.cob.tabelaMedicamentos} onChange={v => cob({ tabelaMedicamentos: v })} />
+      <Campo rotulo="Percentual sobre a tabela" dica="Use sinal de menos para desconto (ex.: -10)."><Sufixo rotulo="Percentual sobre a tabela" sufixo="%" valor={d.cob.percentualMedicamentos} onChange={v => cob({ percentualMedicamentos: v })} placeholder="0" /></Campo>
+      <div className="field wide"><span>Versão da tabela</span>
+        <div className="version-row"><Segmentado rotulo="Versão da tabela" valor={d.cob.versaoEspecifica ? 'especifica' : 'atual'} onChange={v => cob({ versaoEspecifica: v === 'especifica' })} opcoes={[{ valor: 'atual', rotulo: 'Atual' }, { valor: 'especifica', rotulo: 'Versão específica' }]} />
+          {d.cob.versaoEspecifica && <input aria-label="Qual versão" maxLength={60} value={d.cob.versaoMedicamentos} onChange={e => cob({ versaoMedicamentos: e.target.value })} placeholder="Ex.: Edição 1.234 – jan/2026" autoFocus />}</div>
+      </div>
+    </div>
+  </div>;
 }
 
 // --- organização e clínica ---
@@ -525,22 +616,57 @@ function FormOrganizacao({ fechar }: { fechar: () => void }) {
 function FormClinica({ id, fechar }: { id?: string; fechar: () => void }) {
   const { visao, usuario, executar } = useStore();
   const c = visao.banco.clinicas.find(x => x.id === id);
-  const r = useRascunho(() => ({ nome: c?.nome ?? '', logo: c?.logo, organizacaoId: c?.organizacaoId ?? visao.banco.organizacoes[0]?.id ?? '', cnpj: c?.cnpj ?? '', razaoSocial: c?.razaoSocial ?? '' }));
+  const e0 = c?.endereco ?? {};
+  const r = useRascunho(() => ({
+    nome: c?.nome ?? '', logo: c?.logo, organizacaoId: c?.organizacaoId ?? visao.banco.organizacoes[0]?.id ?? '', cnpj: c?.cnpj ?? '', razaoSocial: c?.razaoSocial ?? '',
+    cnes: c?.cnes ?? '', email: c?.email ?? '', contatos: (c?.contatos ?? []).map(x => ({ ...x, telefone: formatarTelefone(x.telefone) })),
+    endereco: { cep: formatarCep(e0.cep), logradouro: e0.logradouro ?? '', numero: e0.numero ?? '', complemento: e0.complemento ?? '', bairro: e0.bairro ?? '', cidade: e0.cidade ?? '', uf: e0.uf ?? '' },
+  }));
   const { d, patch } = r;
+  const end = (v: Partial<typeof d.endereco>) => patch({ endereco: { ...d.endereco, ...v } });
+  const contato = (k: number, v: Partial<Contato>) => patch({ contatos: d.contatos.map((x, i) => i === k ? { ...x, ...v } : x) });
   const salvar = () => r.rodar(async () => {
     if (!d.nome.trim()) { r.setErro('Informe o nome da clínica.'); return false; }
-    const ok = await executar('salvarClinica', [{ id: c?.id ?? novoId('clinica'), cor: c?.cor, ...d }], c ? 'Clínica atualizada' : 'Clínica cadastrada');
+    const contatos = d.contatos.map(x => ({ rotulo: x.rotulo.trim(), telefone: x.telefone.trim() })).filter(x => x.telefone);
+    const ok = await executar('salvarClinica', [{ id: c?.id ?? novoId('clinica'), cor: c?.cor, ...d, contatos }], c ? 'Clínica atualizada' : 'Clínica cadastrada');
     if (ok) fechar();
     return ok;
   });
-  return <Dialogo titulo={c ? 'Editar clínica' : 'Cadastrar clínica'} descricao="Identificação da clínica e da empresa responsável. Campos desconhecidos podem ficar em branco." fechar={fechar} alterado={r.alterado} onSalvar={salvar} ocupado={r.ocupado} erro={r.erro}>
-    <div className="form-grid">
-      <EnvioLogo nome={d.nome} cor={c?.cor} valor={d.logo} onChange={logo => patch({ logo })} comLogosDaRede />
-      <Campo rotulo="Nome da clínica" wide><input required maxLength={200} value={d.nome} onChange={e => patch({ nome: e.target.value })} placeholder="Ex.: COMN" /></Campo>
-      {(!c || podeCriarClinica(usuario)) && <Campo rotulo="Organização" wide><select value={d.organizacaoId} onChange={e => patch({ organizacaoId: e.target.value })}>{visao.banco.organizacoes.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}</select></Campo>}
-      <Campo rotulo="CNPJ" dica="Informe apenas se confirmado para esta clínica."><input maxLength={25} value={d.cnpj} onChange={e => patch({ cnpj: e.target.value })} placeholder="Não informado" /></Campo>
-      <Campo rotulo="Razão social"><input maxLength={300} required={!!d.cnpj.trim()} value={d.razaoSocial} onChange={e => patch({ razaoSocial: e.target.value })} /></Campo>
-    </div>
+  return <Dialogo titulo={c ? 'Editar clínica' : 'Cadastrar clínica'} descricao="Identificação, contatos e endereço da clínica. Campos desconhecidos podem ficar em branco." fechar={fechar} alterado={r.alterado} onSalvar={salvar} ocupado={r.ocupado} erro={r.erro}>
+    <Secao n="01" titulo="Identificação">
+      <div className="form-grid">
+        <EnvioLogo nome={d.nome} cor={c?.cor} valor={d.logo} onChange={logo => patch({ logo })} comLogosDaRede />
+        <Campo rotulo="Nome da clínica" wide><input required maxLength={200} value={d.nome} onChange={e => patch({ nome: e.target.value })} placeholder="Ex.: COMN" /></Campo>
+        {(!c || podeCriarClinica(usuario)) && <Campo rotulo="Organização" wide><select value={d.organizacaoId} onChange={e => patch({ organizacaoId: e.target.value })}>{visao.banco.organizacoes.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}</select></Campo>}
+        <Campo rotulo="CNPJ" dica="Informe apenas se confirmado para esta clínica."><input maxLength={25} value={d.cnpj} onChange={e => patch({ cnpj: e.target.value })} placeholder="Não informado" /></Campo>
+        <Campo rotulo="Razão social"><input maxLength={300} required={!!d.cnpj.trim()} value={d.razaoSocial} onChange={e => patch({ razaoSocial: e.target.value })} /></Campo>
+        <Campo rotulo="CNES" dica="Cadastro Nacional de Estabelecimentos de Saúde: 7 dígitos."><input inputMode="numeric" maxLength={9} value={d.cnes} onChange={e => patch({ cnes: e.target.value.replace(/\D/g, '').slice(0, 7) })} placeholder="0000000" /></Campo>
+      </div>
+    </Secao>
+    <Secao n="02" titulo="Contatos" sub="Aparecem para toda a equipe no topo da unidade.">
+      <div className="form-grid">
+        <Campo rotulo="E-mail" wide><input type="email" maxLength={200} value={d.email} onChange={e => patch({ email: e.target.value })} placeholder="contato@clinica.com.br" autoComplete="off" /></Campo>
+        <Grupo rotulo="Telefones e WhatsApp">
+          {d.contatos.length > 0 && <div className="contact-list">{d.contatos.map((x, k) => <div key={k} className="contact-row">
+            <input aria-label={`Descrição do contato ${k + 1}`} maxLength={60} value={x.rotulo} onChange={e => contato(k, { rotulo: e.target.value })} placeholder="Ex.: Recepção, WhatsApp, Faturamento" />
+            <input aria-label={`Telefone do contato ${k + 1}`} inputMode="tel" maxLength={40} value={x.telefone} onChange={e => contato(k, { telefone: e.target.value.replace(/[^\d\s()+\-.]/g, '') })} onBlur={() => contato(k, { telefone: formatarTelefone(x.telefone) })} placeholder="(84) 3211-0000" />
+            <button type="button" className="icon-button" aria-label={`Remover contato ${x.rotulo || k + 1}`} onClick={() => patch({ contatos: d.contatos.filter((_, i) => i !== k) })}><X size={15} /></button>
+          </div>)}</div>}
+          <button type="button" className="button secondary add-row" onClick={() => patch({ contatos: [...d.contatos, { rotulo: d.contatos.length ? '' : 'Recepção', telefone: '' }] })}><Plus size={15} />Adicionar contato</button>
+        </Grupo>
+      </div>
+    </Secao>
+    <Secao n="03" titulo="Endereço">
+      <div className="form-grid address-grid">
+        <Campo rotulo="CEP"><input inputMode="numeric" maxLength={9} value={d.endereco.cep} onChange={e => end({ cep: e.target.value.replace(/[^\d-]/g, '') })} onBlur={() => end({ cep: formatarCep(d.endereco.cep) || d.endereco.cep })} placeholder="00000-000" /></Campo>
+        <Campo rotulo="Logradouro" wide><input maxLength={200} value={d.endereco.logradouro} onChange={e => end({ logradouro: e.target.value })} placeholder="Rua, avenida…" /></Campo>
+        <Campo rotulo="Número"><input maxLength={20} value={d.endereco.numero} onChange={e => end({ numero: e.target.value })} placeholder="Ex.: 1200 ou S/N" /></Campo>
+        <Campo rotulo="Complemento"><input maxLength={100} value={d.endereco.complemento} onChange={e => end({ complemento: e.target.value })} placeholder="Sala, andar, bloco" /></Campo>
+        <Campo rotulo="Bairro"><input maxLength={100} value={d.endereco.bairro} onChange={e => end({ bairro: e.target.value })} /></Campo>
+        <Campo rotulo="Cidade"><input maxLength={100} value={d.endereco.cidade} onChange={e => end({ cidade: e.target.value })} /></Campo>
+        <Campo rotulo="UF"><select value={d.endereco.uf} onChange={e => end({ uf: e.target.value })}><option value="">—</option>{states.map(s => <option key={s}>{s}</option>)}</select></Campo>
+      </div>
+    </Secao>
   </Dialogo>;
 }
 

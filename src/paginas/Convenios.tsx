@@ -5,8 +5,8 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Network, Plus, ShieldAlert, ShieldCheck, Sparkles, Stethoscope } from 'lucide-react';
 import { useUnidade } from '../store';
 import type { Convenio } from '../lib/modelo';
-import { combina, gruposPlanosDoConvenio, novoId, observacoesDoConvenio, resumoRedes } from '../lib/regras';
-import { Empty, Indicador, Indicadores, Linhas, LogoMarca, Query } from '../ui';
+import { combina, gruposPlanosDoConvenio, novoId, observacoesDoConvenio, resumoRedes, avisoSuspensao } from '../lib/regras';
+import { Chip, Empty, Indicador, Indicadores, Linhas, LogoMarca, Query } from '../ui';
 import { PilhaAvatares } from '../cartoes';
 import { unidadeLink } from './Inicio';
 
@@ -50,7 +50,7 @@ export function Convenios() {
       const semGrupos = !n('atende') && !n('somente_exames') && !n('nao_atende');
       return <Link key={c.id} to={unidadeLink(clinicaId, `/convenios/${encodeURIComponent(c.id)}`)} className="payer-card">
         <div className="payer-card-top"><LogoMarca nome={c.nome} logo={c.logo} cor={c.cor} tamanho="lg" /><span className="round-arrow"><ArrowUpRight size={18} /></span></div>
-        <h3>{c.nome}</h3><p>Manual e regras da carteirinha</p>
+        <h3>{c.nome}</h3>{avisoSuspensao(c) ? <p className="payer-suspended"><Chip tom="perigo">{avisoSuspensao(c)}</Chip></p> : <p>Manual e regras da carteirinha</p>}
         <PilhaAvatares pessoas={quem} />
         <Linhas itens={[
           { rotulo: 'Redes cadastradas', valor: redes.length },

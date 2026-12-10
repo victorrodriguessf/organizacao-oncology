@@ -2,11 +2,11 @@
 // Manual do convênio na unidade: grupos de planos, cobertura, redes, observações gerais e quem atende.
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowUpRight, Ban, Copy, Edit3, FlaskConical, Network, Plus, ShieldCheck, Stethoscope, TriangleAlert, X } from 'lucide-react';
+import { ArrowUpRight, Ban, Copy, Edit3, FileText, FlaskConical, Network, Plus, Receipt, ShieldAlert, ShieldCheck, Stethoscope, TriangleAlert, X } from 'lucide-react';
 import { useUnidade } from '../store';
-import type { Exame, GrupoPlano, Profissional, Tipo } from '../lib/modelo';
-import { atende, combina, conflitosPlanos, especialidadesDo, gruposPlanosDoConvenio, observacoesDoConvenio, resumoRedes } from '../lib/regras';
-import { Atualizado, Avatar, Empty, LogoMarca, Query, Segmentado, SeletorBusca, SmallEmpty, useHoje } from '../ui';
+import type { Convenio as TipoConvenio, Exame, GrupoPlano, Profissional, Tipo } from '../lib/modelo';
+import { atende, avisoSuspensao, combina, formatarCnpj, formatarPercentual, conflitosPlanos, especialidadesDo, gruposPlanosDoConvenio, observacoesDoConvenio, resumoRedes } from '../lib/regras';
+import { Atualizado, Avatar, Chip, Empty, Linhas, LogoMarca, Query, Segmentado, SeletorBusca, SmallEmpty, useHoje } from '../ui';
 import { AtendeHoje, fichaLink, useExameAberto } from '../cartoes';
 import { unidadeLink } from './Inicio';
 import { Crumb } from './Unidade';
@@ -22,7 +22,7 @@ export function Convenio() {
   const { dados, clinica, clinicaId, podeEditarAtual, abrirForm, executar, avisar } = useUnidade();
   const { abrirExame } = useExameAberto();
   const conv = dados.convenios.find(c => c.id === convenioId);
-  const [aba, setAba] = useState<'planos' | 'corpo'>('planos');
+  const [aba, setAba] = useState<'planos' | 'corpo' | 'dados'>('planos');
   const [buscaPlano, setBuscaPlano] = useState('');
   const [subEscolhido, setSubId] = useState('');
   const [novaObs, setNovaObs] = useState('');
@@ -39,7 +39,7 @@ export function Convenio() {
   const exames = dados.exames.filter(e => e.subtipos.includes(subId));
   const esp = (p: Profissional) => especialidadesDo(p).map(id => dados.especialidades.find(e => e.id === id)?.nome).filter(Boolean).join(' · ');
   const copiarRegras = async () => {
-    const texto = [conv.nome, observacoes.length ? `Observações:\n${observacoes.map(o => `- ${o}`).join('\n')}` : '', ...grupos.filter(g => g.planos.length).map(g => `${g.titulo}${g.nota ? ` (${g.nota})` : ''}:\n${g.planos.join(', ')}`)].filter(Boolean).join('\n\n');
+    const texto = [conv.nome, avisoSuspensao(conv) ? `⚠ ${avisoSuspensao(conv).toUpperCase()}` : '', conv.cobranca?.digitosCarteira ? `Carteira: ${conv.cobranca.digitosCarteira} dígitos` : '', observacoes.length ? `Observações:\n${observacoes.map(o => `- ${o}`).join('\n')}` : '', ...grupos.filter(g => g.planos.length).map(g => `${g.titulo}${g.nota ? ` (${g.nota})` : ''}:\n${g.planos.join(', ')}`)].filter(Boolean).join('\n\n');
     try { await navigator.clipboard.writeText(texto); avisar('Regras copiadas'); } catch { avisar('Não foi possível copiar', true); }
   };
   const termo = buscaPlano.trim();
@@ -59,10 +59,11 @@ export function Convenio() {
 
   return <>
     <nav className="breadcrumbs inner" aria-label="Dentro da unidade"><Link to={voltar}>Convênios</Link><Crumb>{conv.nome}</Crumb></nav>
+    {avisoSuspensao(conv) && <div className="info-note danger" role="alert"><ShieldAlert size={17} /><p><strong>{avisoSuspensao(conv)}.</strong> {conv.suspensoAtendimento ? 'Não atenda pacientes deste convênio' : 'Não marque novos atendimentos deste convênio'} sem confirmar com o faturamento.</p></div>}
     {conflitos.length > 0 && <div className="info-note warm" role="alert"><TriangleAlert size={17} /><p>{conflitos.join(', ')} {conflitos.length === 1 ? 'está' : 'estão'} em “Não atendemos” ou “Somente exames”, mas {conflitos.length === 1 ? 'aparece' : 'aparecem'} com médico ou exame que contradiz o grupo. Confira o cadastro.</p></div>}
     <section className="payer-heading reveal">
       <LogoMarca nome={conv.nome} logo={conv.logo} cor={conv.cor} tamanho="lg" />
-      <div><span className="eyebrow">CONVÊNIO / {clinica!.nome.toUpperCase()}</span><h1>{conv.nome}</h1><p>Regras válidas para a unidade {clinica!.nome}</p><Atualizado em={conv.atualizadoEm} por={conv.atualizadoPor} /></div>
+      <div><span className="eyebrow">CONVÊNIO / {clinica!.nome.toUpperCase()}</span><h1>{conv.nome}</h1>{avisoSuspensao(conv) && <Chip tom="perigo" solido>{avisoSuspensao(conv)}</Chip>}<p>Regras válidas para a unidade {clinica!.nome}</p><Atualizado em={conv.atualizadoEm} por={conv.atualizadoPor} /></div>
       <div className="heading-actions"><button className="button secondary" onClick={copiarRegras}><Copy size={15} />Copiar regras</button>{podeEditarAtual && <button className="button primary" onClick={() => abrirForm({ tipo: 'convenio', id: conv.id, clinicaId })}><Edit3 size={15} />Editar convênio</button>}</div>
     </section>
     {dados.profissionais.length > 0 && conv.subtipos.length > 0 && <section className="panel coverage reveal"><span className="eyebrow">COBERTURA DO CORPO CLÍNICO</span><ul>{conv.subtipos.map(s => {
@@ -73,6 +74,7 @@ export function Convenio() {
     <div className="result-tabs inline" role="tablist" aria-label="Visões do convênio">
       <button type="button" role="tab" aria-selected={aba === 'planos'} className={aba === 'planos' ? 'active' : ''} onClick={() => setAba('planos')}>Planos e redes</button>
       <button type="button" role="tab" aria-selected={aba === 'corpo'} className={aba === 'corpo' ? 'active' : ''} onClick={() => setAba('corpo')}>Corpo clínico e exames</button>
+      <button type="button" role="tab" aria-selected={aba === 'dados'} className={aba === 'dados' ? 'active' : ''} onClick={() => setAba('dados')}>Dados e cobrança</button>
     </div>
     {aba === 'planos' && <>
       <div className="filters"><Query value={buscaPlano} onChange={setBuscaPlano} placeholder="Buscar rede ou plano da carteirinha…" /></div>
@@ -103,6 +105,7 @@ export function Convenio() {
         </section>
       </div>
     </>}
+    {aba === 'dados' && <DadosCobranca conv={conv} />}
     {aba === 'corpo' && <>
       <div className="net-picker"><span className="eyebrow">REDE OU PLANO</span>{conv.subtipos.length ? (conv.subtipos.length > 6
         ? <SeletorBusca rotulo="Rede" valor={subId === conv.subtipos[0].id ? '' : subId} onChange={setSubId} vazio={conv.subtipos[0].nome} placeholder="Buscar rede…" atual={<span>{conv.subtipos.find(x => x.id === subId)?.nome}</span>} opcoes={conv.subtipos.slice(1).map(x => ({ id: x.id, texto: x.nome, rotulo: x.nome }))} />
@@ -141,4 +144,43 @@ function BlocoExames({ exames, abrir }: { exames: Exame[]; abrir: (id: string) =
     {!exames.length ? <SmallEmpty>Nenhum exame credenciado nesta rede.</SmallEmpty> : !lista.length ? <SmallEmpty>Nenhum exame encontrado com “{q}”.</SmallEmpty>
       : <div className="exam-pills">{lista.map(e => <button key={e.id} type="button" onClick={() => abrir(e.id)}>{e.nome}</button>)}</div>}
   </section>;
+}
+
+const ou = (v?: string | number) => v === undefined || v === '' ? <span className="muted">Não informado</span> : v;
+function DadosCobranca({ conv }: { conv: TipoConvenio }) {
+  const c = conv.cobranca ?? {};
+  // a Recepção recebe só os dígitos: sem tabelas nem valores, o bloco some
+  const temValores = ['tabelaHonorarios', 'percentualPorte', 'valorUco', 'valorFilme', 'tabelaMedicamentos', 'versaoMedicamentos', 'percentualMedicamentos'].some(k => k in c);
+  const dig = (n?: number) => n ? `${n} dígitos` : undefined;
+  return <div className="payer-columns">
+    <section className="panel">
+      <div className="panel-heading"><span className="specialty-icon"><FileText size={20} /></span><div><h2>Dados cadastrais</h2><p>Operadora e prestador</p></div></div>
+      <Linhas itens={[
+        { rotulo: 'Razão social', valor: ou(conv.razaoSocial) },
+        { rotulo: 'CNPJ', valor: ou(conv.cnpj && formatarCnpj(conv.cnpj)) },
+        { rotulo: 'Registro ANS', valor: ou(conv.registroAns) },
+        { rotulo: 'Código do prestador', valor: ou(conv.codigoPrestador) },
+        { rotulo: 'Inscrição municipal', valor: ou(conv.inscricaoMunicipal) },
+        { rotulo: 'Inscrição estadual', valor: ou(conv.inscricaoEstadual) },
+      ]} />
+    </section>
+    <section className="panel">
+      <div className="panel-heading"><span className="specialty-icon gold"><Receipt size={20} /></span><div><h2>Regras de cobrança</h2><p>Situação, dígitos e tabelas</p></div></div>
+      <Linhas itens={[
+        { rotulo: 'Atendimento', valor: conv.suspensoAtendimento ? 'Suspenso' : 'Liberado', tom: conv.suspensoAtendimento ? 'perigo' : 'verde' },
+        { rotulo: 'Marcação', valor: conv.suspensoMarcacao ? 'Suspensa' : 'Liberada', tom: conv.suspensoMarcacao ? 'perigo' : 'verde' },
+        { rotulo: 'Carteira', valor: ou(dig(c.digitosCarteira)) },
+        { rotulo: 'Guia da operadora', valor: ou(dig(c.digitosGuia)) },
+        { rotulo: 'Senha do convênio', valor: ou(dig(c.digitosSenha)) },
+        ...(temValores ? [
+          { rotulo: 'Tabela de honorários', valor: ou(c.tabelaHonorarios) },
+          { rotulo: 'Porte', valor: ou(formatarPercentual(c.percentualPorte)) },
+          { rotulo: 'UCO', valor: ou(c.valorUco) },
+          { rotulo: 'Filme', valor: ou(c.valorFilme) },
+          { rotulo: 'Tabela de medicamentos', valor: ou(c.tabelaMedicamentos && `${c.tabelaMedicamentos} · ${c.versaoMedicamentos ? `versão ${c.versaoMedicamentos}` : 'versão atual'}`) },
+          { rotulo: 'Percentual nos medicamentos', valor: ou(formatarPercentual(c.percentualMedicamentos)) },
+        ] : []),
+      ]} />
+    </section>
+  </div>;
 }

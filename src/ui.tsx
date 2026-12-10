@@ -4,7 +4,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, ChevronRight, Lock, Ribbon, Search, ShieldCheck, Stethoscope, X, LayoutGrid } from 'lucide-react';
 import { DIAS, type DadosClinica } from './lib/modelo';
-import { combina, DIAS_PARA_REVISAR, iniciais, subtipoInfo, tempoDesde, trechosDestaque } from './lib/regras';
+import { combina, DIAS_PARA_REVISAR, iniciais, subtipoInfo, tempoDesde, trechosDestaque, avisoSuspensao } from './lib/regras';
 
 export type Tom = 'neutro' | 'verde' | 'exame' | 'aviso' | 'perigo' | 'escuro' | 'tumor';
 export function Chip({ children, tom = 'neutro', solido = false, title }: { children: ReactNode; tom?: Tom; solido?: boolean; title?: string }) {
@@ -123,7 +123,7 @@ export function SeletorBusca({ valor, onChange, vazio, placeholder, atual, opcoe
 // Convênio + rede numa lista só, agrupada por convênio
 export function SeletorConvenio({ dados, valor, onChange, abertoInicial, onFechar, vazio = 'Qualquer convênio' }: { dados: DadosClinica; valor: string; onChange: (v: string) => void; abertoInicial?: boolean; onFechar?: () => void; vazio?: string }) {
   const info = valor ? subtipoInfo(dados, valor) : undefined;
-  const grupos = Object.fromEntries(dados.convenios.map(c => [c.id, <><LogoMarca nome={c.nome} logo={c.logo} cor={c.cor} tamanho="sm" /><span>{c.nome}</span></>]));
+  const grupos = Object.fromEntries(dados.convenios.map(c => [c.id, <><LogoMarca nome={c.nome} logo={c.logo} cor={c.cor} tamanho="sm" /><span>{c.nome}</span>{avisoSuspensao(c) && <Chip tom="perigo">{avisoSuspensao(c)}</Chip>}</>]));
   const opcoes = dados.convenios.flatMap(c => c.subtipos.map(s => ({ id: s.id, texto: `${c.nome} ${s.nome}`, rotulo: s.nome, grupo: c.id })));
   return <SeletorBusca rotulo="Convênio" valor={valor} onChange={onChange} vazio={vazio} placeholder="Buscar convênio ou plano…" icone={<ShieldCheck size={15} />} atual={info && <span><strong>{info.convenio.nome}</strong> · {info.subtipo.nome}</span>} opcoes={opcoes} grupos={grupos} abertoInicial={abertoInicial} onFechar={onFechar} />;
 }

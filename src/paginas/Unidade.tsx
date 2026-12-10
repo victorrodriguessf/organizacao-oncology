@@ -2,10 +2,11 @@
 // Tudo o que acontece dentro de uma clínica: abas, troca de unidade, cadastro rápido, ligação atual e painel do exame.
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Building2, ChevronRight, Edit3, FileUp, FlaskConical, LayoutGrid, PhoneCall, Plus, Search, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
+import { Building2, ChevronRight, Edit3, FileUp, FlaskConical, Hash, LayoutGrid, Mail, MapPin, Phone, PhoneCall, Plus, Search, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
 import { useStore, useUnidade, type Formulario } from '../store';
 import { podeGerenciarUnidades, podeVer } from '../lib/permissoes';
-import { subtipoInfo } from '../lib/regras';
+import { enderecoEmLinha, formatarCnpj, formatarTelefone, subtipoInfo } from '../lib/regras';
+import type { Clinica } from '../lib/modelo';
 import { Empty, LogoMarca, SeletorBusca, SeletorConvenio } from '../ui';
 import { PainelExame } from '../PainelExame';
 import { unidadeLink } from './Inicio';
@@ -39,8 +40,9 @@ export function Unidade() {
     <Breadcrumb><Crumb>{clinica.nome}</Crumb></Breadcrumb>
     <section className="unit-banner compact reveal" style={{ '--unit-color': clinica.cor ?? 'var(--primary)' } as React.CSSProperties}>
       <div className="unit-banner-logo">{clinica.logo ? <img src={clinica.logo} alt={clinica.nome} /> : <LogoMarca nome={clinica.nome} cor={clinica.cor} tamanho="lg" />}</div>
-      <div className="unit-banner-copy"><span className="eyebrow">{org && org.nome !== clinica.nome ? org.nome : 'Unidade da rede'}</span><h1>{clinica.nome}</h1>{(clinica.razaoSocial || clinica.cnpj) && <p>{clinica.razaoSocial}{clinica.cnpj ? ` · CNPJ ${clinica.cnpj.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5')}` : ''}</p>}
-        <div className="unit-banner-meta"><span><UserRound size={14} /><b>{dados.profissionais.length}</b> profissionais</span><span><Stethoscope size={14} /><b>{dados.especialidades.length}</b> especialidades</span><span><ShieldCheck size={14} /><b>{dados.convenios.length}</b> convênios</span><span><FlaskConical size={14} /><b>{dados.exames.length}</b> exames</span></div></div>
+      <div className="unit-banner-copy"><span className="eyebrow">{org && org.nome !== clinica.nome ? org.nome : 'Unidade da rede'}</span><h1>{clinica.nome}</h1>{(clinica.razaoSocial || clinica.cnpj) && <p>{clinica.razaoSocial}{clinica.cnpj ? ` · CNPJ ${formatarCnpj(clinica.cnpj)}` : ''}</p>}
+        <div className="unit-banner-meta"><span><UserRound size={14} /><b>{dados.profissionais.length}</b> profissionais</span><span><Stethoscope size={14} /><b>{dados.especialidades.length}</b> especialidades</span><span><ShieldCheck size={14} /><b>{dados.convenios.length}</b> convênios</span><span><FlaskConical size={14} /><b>{dados.exames.length}</b> exames</span></div>
+        <ContatosUnidade clinica={clinica} /></div>
       <div className="unit-banner-side">
         {u.clinicas.length > 1 && <SeletorBusca rotulo="Trocar de unidade" valor={clinica.id} onChange={trocar} vazio="Trocar de unidade" placeholder="Buscar unidade…" icone={<Building2 size={15} />} atual={<span>Trocar de unidade</span>}
           opcoes={u.clinicas.filter(c => c.id !== clinica.id).map(c => ({ id: c.id, texto: `${c.nome} ${visao.banco.organizacoes.find(o => o.id === c.organizacaoId)?.nome ?? ''}`, rotulo: c.nome, grupo: c.organizacaoId }))}
@@ -111,5 +113,18 @@ function FaixaPlano() {
     {trocando ? <div className="call-switch"><SeletorConvenio dados={dados} valor={plano.subtipoId} abertoInicial onFechar={() => setTrocando(false)} onChange={v => escolherPlanoAtual(v ? { subtipoId: v, tipo: plano.tipo } : null)} /></div>
       : <button type="button" className="call-button" onClick={() => setTrocando(true)}>Trocar plano</button>}
     <button type="button" className="call-button strong" onClick={novaLigacao}><PhoneCall size={14} />Nova ligação</button>
+  </div>;
+}
+
+// endereço, telefones, e-mail e CNES: para a recepção passar ao paciente
+function ContatosUnidade({ clinica }: { clinica: Clinica }) {
+  const endereco = enderecoEmLinha(clinica.endereco);
+  if (!endereco && !clinica.contatos?.length && !clinica.email && !clinica.cnes) return null;
+  const mapa = endereco && `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endereco.replace(/ · /g, ', '))}`;
+  return <div className="unit-contact">
+    {endereco && <a href={mapa} target="_blank" rel="noreferrer" title="Abrir no mapa"><MapPin size={14} />{endereco}</a>}
+    {clinica.contatos?.map((c, i) => <a key={i} href={`tel:${c.telefone.replace(/[^\d+]/g, '')}`}><Phone size={14} />{c.rotulo && <small>{c.rotulo}</small>}{formatarTelefone(c.telefone)}</a>)}
+    {clinica.email && <a href={`mailto:${clinica.email}`}><Mail size={14} />{clinica.email}</a>}
+    {clinica.cnes && <span><Hash size={14} />CNES {clinica.cnes}</span>}
   </div>;
 }
