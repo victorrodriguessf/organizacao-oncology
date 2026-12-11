@@ -68,7 +68,7 @@ const CONVENIOS: Convenio[] = [
     // dados cadastrais e de cobrança fictícios, só para a demonstração
     razaoSocial: "Operadora Exemplo de Saúde S.A.", cnpj: "12345678000190", registroAns: "123456", codigoPrestador: "000123",
     inscricaoMunicipal: "1234567", inscricaoEstadual: "Isento",
-    cobranca: { digitosCarteira: 17, digitosGuia: 9, digitosSenha: 8, tabelaHonorarios: "CBHPM", percentualPorte: 20, valorUco: "R$ 12,50", valorFilme: "R$ 21,70", tabelaMedicamentos: "Brasíndice", percentualMedicamentos: -10 },
+    cobranca: { digitosCarteira: 17, digitosGuia: 9, digitosSenha: 8, tabelaHonorarios: "CBHPM", percentualPorte: 20, valorUco: "R$ 12,50", valorFilme: "R$ 21,70", tabelaMedicamentos: "Brasíndice", percentualMedicamentos: -10, tabelaMateriais: "Simpro", percentualMateriais: 5, previsaoPagamento: "Dia 20 do mês seguinte ao envio do lote", impostos: { irrf: 1.5, pis: 0.65, cofins: 3, csll: 1, issqn: 5 }, issRetido: true },
     nome: "Amil",
     cor: "#2d6be0",
     subtipos: [],

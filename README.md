@@ -105,9 +105,10 @@ Na tela **Usuários**, o Administrador encontra **Restaurar demonstração**, qu
 - **Ficha do profissional:** mostra convênios e redes atendidos (consulta ou exame), restrições, horários, exames realizados e observações. Também lista vínculos do mesmo profissional em outras unidades e as células de origem da planilha. "Copiar ficha" gera um texto pronto para colar.
 - **Convênio:** mostra as redes e os planos em quadro, as observações gerais e, por rede, os profissionais e exames cobertos. A aba **Dados e cobrança** mostra:
   - os dados cadastrais da operadora: razão social, CNPJ, registro ANS, código do prestador e inscrições municipal e estadual;
-  - as regras de cobrança: suspensão de atendimento e de marcação, dígitos da carteira, da guia e da senha, tabela de honorários com porte, UCO e filme, e tabela de medicamentos com versão e percentual.
+  - as regras de cobrança: suspensão de atendimento e de marcação, dígitos da carteira, da guia e da senha, tabela de honorários com porte, UCO e filme, e tabelas de medicamentos e de materiais com versão e percentual negociado;
+  - as regras financeiras: previsão de pagamento, alíquotas de IRRF, PIS, COFINS, CSLL, CBS, IBS e ISSQN, e se o ISSQN é retido na fonte.
 
-  Um convênio suspenso aparece em destaque na busca, na lista e na página do convênio. A Recepção vê a situação e os dígitos, mas não vê as tabelas nem os valores negociados.
+  Um convênio suspenso aparece em destaque na busca, na lista e na página do convênio. A Recepção vê a situação e os dígitos, mas não vê as tabelas, os valores negociados nem as regras financeiras.
 - **Unidade:** o cadastro da clínica tem CNES, e-mail, telefones e endereço, que aparecem no topo da unidade com links para ligar, mandar e-mail e abrir o mapa.
 - **Exame:** abre num painel lateral (`?exame=`) com preço, preparo, convênios que cobrem e profissionais que realizam.
 - **Importar:** recebe redes coladas da planilha ou de um `.csv`, uma por linha ou no formato médico, rede e atendimento.

@@ -586,3 +586,4 @@ body.panel-open { overflow: hidden; }
 .lines dd { overflow-wrap: anywhere; }
 .billing .segmented { width: fit-content; }
 .field > .add-row { align-self: flex-start; justify-self: start; width: auto; }
+.billing-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }

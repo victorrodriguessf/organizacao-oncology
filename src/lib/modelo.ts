@@ -75,10 +75,23 @@ export type Cobranca = {
   valorFilme?: string;            // R$ negociado
   tabelaMedicamentos?: string;    // Brasíndice, CMED, NF…
   versaoMedicamentos?: string;    // vazio = versão atual
-  percentualMedicamentos?: number; // % sobre a tabela (negativo = desconto)
+  percentualMedicamentos?: number; // % negociado sobre a tabela (negativo = desconto)
+  tabelaMateriais?: string;       // Brasíndice, Simpro, NF…
+  versaoMateriais?: string;       // vazio = versão atual
+  percentualMateriais?: number;   // % negociado sobre a tabela
+  // regras financeiras
+  previsaoPagamento?: string;     // ex.: "Dia 20 do mês seguinte", "30 dias após o envio do lote"
+  impostos?: Impostos;            // alíquotas retidas, em %
+  issRetido?: boolean;            // ISSQN retido na fonte
 };
+export type Impostos = { irrf?: number; pis?: number; cofins?: number; csll?: number; cbs?: number; ibs?: number; issqn?: number };
+export const IMPOSTOS: { chave: keyof Impostos; rotulo: string }[] = [
+  { chave: "irrf", rotulo: "IRRF" }, { chave: "pis", rotulo: "PIS" }, { chave: "cofins", rotulo: "COFINS" },
+  { chave: "csll", rotulo: "CSLL" }, { chave: "cbs", rotulo: "CBS" }, { chave: "ibs", rotulo: "IBS" },
+];
 export const TABELAS_HONORARIOS = ["CBHPM", "AMB 90", "AMB 92", "AMB 96", "AMB 99", "Própria"];
 export const TABELAS_MEDICAMENTOS = ["Brasíndice", "CMED", "Simpro", "Nota fiscal (NF)", "Unimed", "Própria"];
+export const TABELAS_MATERIAIS = ["Brasíndice", "Simpro", "CMED", "Nota fiscal (NF)", "Unimed", "Própria"];
 export const DIGITOS_COBRANCA = ["digitosCarteira", "digitosGuia", "digitosSenha"] as const;
 export type Exame = {
   id: string;

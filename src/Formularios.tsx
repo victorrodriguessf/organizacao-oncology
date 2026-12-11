@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Building2, ChevronDown, ImagePlus, Plus, Save, Search, Trash2, X } from 'lucide-react';
 import { apiFetch, useAuth } from './auth';
 import { useStore, type Formulario } from './store';
-import { DIAS, DIVISOES_TUMOR, TABELAS_HONORARIOS, TABELAS_MEDICAMENTOS, type Cobranca, type Contato, type Convenio, type DadosClinica, type Especialidade, type Exame, type GrupoPlano, type Horario, type Papel, type Profissional, type Restricao, type Usuario } from './lib/modelo';
+import { DIAS, DIVISOES_TUMOR, IMPOSTOS, TABELAS_HONORARIOS, TABELAS_MATERIAIS, TABELAS_MEDICAMENTOS, type Cobranca, type Impostos, type Contato, type Convenio, type DadosClinica, type Especialidade, type Exame, type GrupoPlano, type Horario, type Papel, type Profissional, type Restricao, type Usuario } from './lib/modelo';
 import { combina, corDoIndice, capitalizar, formatarCep, formatarCnpj, formatarTelefone, formatarValor, gruposPlanosDoConvenio, juntarRedes, montarRedes, novoId, observacoesDoConvenio, slug, unicosPorNome, valorSemCifrao } from './lib/regras';
 import { dadosDaClinica } from './lib/repositorio';
 import { PAPEIS, podeCriarClinica } from './lib/permissoes';
@@ -499,7 +499,7 @@ function FormConvenio({ clinicaId, id, fechar }: { clinicaId: string; id?: strin
         <Campo rotulo="Inscrição estadual"><input maxLength={30} value={d.inscricaoEstadual} onChange={e => patch({ inscricaoEstadual: e.target.value })} placeholder="Ou “Isento”" /></Campo>
       </div>
     </Secao>
-    <Secao n="02" titulo="Situação e regras de cobrança" sub="A suspensão aparece em destaque para toda a equipe. Tabelas e valores negociados não aparecem para a Recepção.">
+    <Secao n="02" titulo="Situação, cobrança e financeiro" sub="A suspensão aparece em destaque para toda a equipe. Tabelas, valores negociados e regras financeiras não aparecem para a Recepção.">
       <EditorCobranca d={d} patch={patch} />
     </Secao>
     <Secao n="03" titulo="Regras de atendimento e planos da carteirinha" sub="Separe por vírgula ou cole a coluna da planilha (um por linha).">
@@ -528,24 +528,41 @@ function FormConvenio({ clinicaId, id, fechar }: { clinicaId: string; id?: strin
 
 // --- regras de cobrança do convênio: no formulário tudo é texto; ao salvar vira número ---
 
-type CobrancaTexto = { digitosCarteira: string; digitosGuia: string; digitosSenha: string; tabelaHonorarios: string; percentualPorte: string; valorUco: string; valorFilme: string; tabelaMedicamentos: string; versaoEspecifica: boolean; versaoMedicamentos: string; percentualMedicamentos: string };
+type TabelaTexto = { tabela: string; especifica: boolean; versao: string; percentual: string };
+type CobrancaTexto = {
+  digitosCarteira: string; digitosGuia: string; digitosSenha: string;
+  tabelaHonorarios: string; percentualPorte: string; valorUco: string; valorFilme: string;
+  medicamentos: TabelaTexto; materiais: TabelaTexto;
+  previsaoPagamento: string; impostos: Record<keyof Impostos, string>; issRetido: boolean;
+};
 const numTexto = (n?: number) => n === undefined ? '' : String(n).replace('.', ',');
+const tabelaEmTexto = (tabela?: string, versao?: string, percentual?: number): TabelaTexto => ({ tabela: tabela ?? '', especifica: !!versao, versao: versao ?? '', percentual: numTexto(percentual) });
+const CHAVES_IMPOSTOS = [...IMPOSTOS.map(i => i.chave), 'issqn' as const];
 function cobrancaEmTexto(c?: Cobranca): CobrancaTexto {
   return {
     digitosCarteira: numTexto(c?.digitosCarteira), digitosGuia: numTexto(c?.digitosGuia), digitosSenha: numTexto(c?.digitosSenha),
     tabelaHonorarios: c?.tabelaHonorarios ?? '', percentualPorte: numTexto(c?.percentualPorte), valorUco: valorSemCifrao(c?.valorUco), valorFilme: valorSemCifrao(c?.valorFilme),
-    tabelaMedicamentos: c?.tabelaMedicamentos ?? '', versaoEspecifica: !!c?.versaoMedicamentos, versaoMedicamentos: c?.versaoMedicamentos ?? '', percentualMedicamentos: numTexto(c?.percentualMedicamentos),
+    medicamentos: tabelaEmTexto(c?.tabelaMedicamentos, c?.versaoMedicamentos, c?.percentualMedicamentos),
+    materiais: tabelaEmTexto(c?.tabelaMateriais, c?.versaoMateriais, c?.percentualMateriais),
+    previsaoPagamento: c?.previsaoPagamento ?? '',
+    impostos: Object.fromEntries(CHAVES_IMPOSTOS.map(k => [k, numTexto(c?.impostos?.[k])])) as Record<keyof Impostos, string>,
+    issRetido: !!c?.issRetido,
   };
 }
 const numDo = (t: string) => t.trim() ? Number(t.trim().replace(',', '.')) : undefined;
+const semVazios = <T extends object>(o: T) => { const r = Object.fromEntries(Object.entries(o).filter(([, x]) => x !== undefined)) as T; return Object.keys(r).length ? r : undefined; };
 function cobrancaDoTexto(t: CobrancaTexto): Cobranca | undefined {
-  const c: Cobranca = {
+  const versao = (x: TabelaTexto) => x.especifica ? x.versao.trim() || undefined : undefined;
+  return semVazios<Cobranca>({
     digitosCarteira: numDo(t.digitosCarteira), digitosGuia: numDo(t.digitosGuia), digitosSenha: numDo(t.digitosSenha),
     tabelaHonorarios: t.tabelaHonorarios.trim() || undefined, percentualPorte: numDo(t.percentualPorte), valorUco: formatarValor(t.valorUco) || undefined, valorFilme: formatarValor(t.valorFilme) || undefined,
-    tabelaMedicamentos: t.tabelaMedicamentos.trim() || undefined, versaoMedicamentos: t.versaoEspecifica ? t.versaoMedicamentos.trim() || undefined : undefined, percentualMedicamentos: numDo(t.percentualMedicamentos),
-  };
-  const limpo = Object.fromEntries(Object.entries(c).filter(([, x]) => x !== undefined)) as Cobranca;
-  return Object.keys(limpo).length ? limpo : undefined;
+    tabelaMedicamentos: t.medicamentos.tabela.trim() || undefined, versaoMedicamentos: versao(t.medicamentos), percentualMedicamentos: numDo(t.medicamentos.percentual),
+    tabelaMateriais: t.materiais.tabela.trim() || undefined, versaoMateriais: versao(t.materiais), percentualMateriais: numDo(t.materiais.percentual),
+    previsaoPagamento: t.previsaoPagamento.trim() || undefined,
+    impostos: semVazios(Object.fromEntries(CHAVES_IMPOSTOS.map(k => [k, numDo(t.impostos[k])])) as Impostos),
+    // "Não" só conta quando há ISSQN informado; sem nada, fica em branco
+    issRetido: t.issRetido ? true : numDo(t.impostos.issqn) !== undefined ? false : undefined,
+  });
 }
 
 // lista suspensa com as tabelas conhecidas e "Outra…", que abre um campo para digitar
@@ -561,9 +578,22 @@ function EscolhaTabela({ rotulo, opcoes, valor, onChange }: { rotulo: string; op
 function Sufixo({ valor, onChange, sufixo, rotulo, placeholder }: { valor: string; onChange: (v: string) => void; sufixo: string; rotulo: string; placeholder?: string }) {
   return <div className="money-input suffix"><input aria-label={rotulo} inputMode="decimal" value={valor} onChange={e => onChange(e.target.value.replace(/[^\d,.-]/g, ''))} placeholder={placeholder} /><span>{sufixo}</span></div>;
 }
+// medicamentos e materiais: tabela, versão (atual ou específica) e percentual negociado
+function BlocoTabela({ nome, opcoes, valor, onChange }: { nome: string; opcoes: string[]; valor: TabelaTexto; onChange: (v: TabelaTexto) => void }) {
+  const muda = (v: Partial<TabelaTexto>) => onChange({ ...valor, ...v });
+  return <div className="form-grid">
+    <EscolhaTabela rotulo={`Tabela de ${nome}`} opcoes={opcoes} valor={valor.tabela} onChange={tabela => muda({ tabela })} />
+    <Campo rotulo="Percentual negociado" dica="Use sinal de menos para desconto (ex.: -10)."><Sufixo rotulo={`Percentual negociado de ${nome}`} sufixo="%" valor={valor.percentual} onChange={percentual => muda({ percentual })} placeholder="0" /></Campo>
+    <div className="field wide"><span>Versão da tabela</span>
+      <div className="version-row"><Segmentado rotulo={`Versão da tabela de ${nome}`} valor={valor.especifica ? 'especifica' : 'atual'} onChange={v => muda({ especifica: v === 'especifica' })} opcoes={[{ valor: 'atual', rotulo: 'Atual' }, { valor: 'especifica', rotulo: 'Versão específica' }]} />
+        {valor.especifica && <input aria-label={`Qual versão da tabela de ${nome}`} maxLength={60} value={valor.versao} onChange={e => muda({ versao: e.target.value })} placeholder="Ex.: Edição 1.234 – jan/2026" autoFocus />}</div>
+    </div>
+  </div>;
+}
 type RascunhoConvenio = { suspensoAtendimento: boolean; suspensoMarcacao: boolean; cob: CobrancaTexto };
 function EditorCobranca({ d, patch }: { d: RascunhoConvenio; patch: (v: Partial<RascunhoConvenio>) => void }) {
   const cob = (v: Partial<CobrancaTexto>) => patch({ cob: { ...d.cob, ...v } });
+  const imposto = (k: keyof Impostos, v: string) => cob({ impostos: { ...d.cob.impostos, [k]: v } });
   const simNao = [{ valor: 'nao' as const, rotulo: 'Não' }, { valor: 'sim' as const, rotulo: 'Sim' }];
   const digitos = (k: 'digitosCarteira' | 'digitosGuia' | 'digitosSenha', rotulo: string) =>
     <Campo rotulo={rotulo}><Sufixo rotulo={rotulo} sufixo="dígitos" valor={d.cob[k]} onChange={v => cob({ [k]: v.replace(/\D/g, '').slice(0, 2) })} placeholder="—" /></Campo>;
@@ -586,13 +616,19 @@ function EditorCobranca({ d, patch }: { d: RascunhoConvenio; patch: (v: Partial<
       <Campo rotulo="Filme" dica="Valor negociado."><InputMoeda rotulo="Filme" valor={d.cob.valorFilme} onChange={v => cob({ valorFilme: v })} /></Campo>
     </div>
     <h4 className="billing-title">Medicamentos</h4>
+    <BlocoTabela nome="medicamentos" opcoes={TABELAS_MEDICAMENTOS} valor={d.cob.medicamentos} onChange={medicamentos => cob({ medicamentos })} />
+    <h4 className="billing-title">Materiais</h4>
+    <BlocoTabela nome="materiais" opcoes={TABELAS_MATERIAIS} valor={d.cob.materiais} onChange={materiais => cob({ materiais })} />
+    <h4 className="billing-title">Regras financeiras</h4>
     <div className="form-grid">
-      <EscolhaTabela rotulo="Tabela de medicamentos" opcoes={TABELAS_MEDICAMENTOS} valor={d.cob.tabelaMedicamentos} onChange={v => cob({ tabelaMedicamentos: v })} />
-      <Campo rotulo="Percentual sobre a tabela" dica="Use sinal de menos para desconto (ex.: -10)."><Sufixo rotulo="Percentual sobre a tabela" sufixo="%" valor={d.cob.percentualMedicamentos} onChange={v => cob({ percentualMedicamentos: v })} placeholder="0" /></Campo>
-      <div className="field wide"><span>Versão da tabela</span>
-        <div className="version-row"><Segmentado rotulo="Versão da tabela" valor={d.cob.versaoEspecifica ? 'especifica' : 'atual'} onChange={v => cob({ versaoEspecifica: v === 'especifica' })} opcoes={[{ valor: 'atual', rotulo: 'Atual' }, { valor: 'especifica', rotulo: 'Versão específica' }]} />
-          {d.cob.versaoEspecifica && <input aria-label="Qual versão" maxLength={60} value={d.cob.versaoMedicamentos} onChange={e => cob({ versaoMedicamentos: e.target.value })} placeholder="Ex.: Edição 1.234 – jan/2026" autoFocus />}</div>
-      </div>
+      <Campo rotulo="Data ou previsão de pagamento" wide dica="Como a operadora paga: dia fixo, prazo após o envio do lote etc."><input maxLength={120} value={d.cob.previsaoPagamento} onChange={e => cob({ previsaoPagamento: e.target.value })} placeholder="Ex.: Dia 20 do mês seguinte ao envio do lote" /></Campo>
+    </div>
+    <div className="form-grid cols-3 taxes">
+      {IMPOSTOS.map(({ chave, rotulo }) => <Campo key={chave} rotulo={rotulo}><Sufixo rotulo={rotulo} sufixo="%" valor={d.cob.impostos[chave]} onChange={v => imposto(chave, v)} placeholder="0" /></Campo>)}
+    </div>
+    <div className="form-grid">
+      <div className="field"><span>ISSQN retido na fonte</span><Segmentado rotulo="ISSQN retido na fonte" valor={d.cob.issRetido ? 'sim' : 'nao'} onChange={v => cob({ issRetido: v === 'sim' })} opcoes={simNao} /></div>
+      <Campo rotulo="ISSQN"><Sufixo rotulo="ISSQN" sufixo="%" valor={d.cob.impostos.issqn} onChange={v => imposto('issqn', v)} placeholder="0" /></Campo>
     </div>
   </div>;
 }

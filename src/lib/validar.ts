@@ -1,7 +1,7 @@
 // Copyright © 2026 Victor Rodrigues (@victorrodriguessf). Consulte LICENSE.
 // Validação dos dados que chegam pela API: tipos, tamanhos e formatos. Devolve cópias limpas,
 // sem campos a mais. As regras de negócio (permissão, duplicidade) ficam em repositorio.ts.
-import { DIAS, DIVISOES_TUMOR, VERSAO, type Banco, type Clinica, type Cobranca, type Contato, type Convenio, type Endereco, type Especialidade, type Exame, type Fonte, type GrupoPlano, type Horario, type Organizacao, type Papel, type Profissional, type Restricao, type Subtipo, type Usuario } from "./modelo.ts";
+import { DIAS, DIVISOES_TUMOR, IMPOSTOS, VERSAO, type Banco, type Clinica, type Cobranca, type Contato, type Convenio, type Endereco, type Especialidade, type Exame, type Fonte, type GrupoPlano, type Horario, type Organizacao, type Papel, type Profissional, type Restricao, type Subtipo, type Usuario } from "./modelo.ts";
 import { PAPEIS } from "./permissoes.ts";
 import { formatarValor, slug, unicosPorNome } from "./regras.ts";
 
@@ -150,6 +150,17 @@ function percentual(v: unknown, campo: string): number | undefined {
   if (!Number.isFinite(n) || n < -100 || n > 1000) falha(`${campo}: informe um percentual entre -100 e 1000.`);
   return Math.round(n * 100) / 100;
 }
+function aliquota(v: unknown, campo: string): number | undefined {
+  const n = percentual(v, campo);
+  if (n !== undefined && (n < 0 || n > 100)) falha(`${campo}: informe uma alíquota entre 0 e 100.`);
+  return n;
+}
+function impostos(v: unknown): Cobranca["impostos"] {
+  if (v === undefined || v === null) return undefined;
+  const o = objeto(v, "impostos");
+  const r = Object.fromEntries([...IMPOSTOS, { chave: "issqn" as const, rotulo: "ISSQN" }].map(({ chave, rotulo }) => [chave, aliquota(o[chave], rotulo)]).filter(([, x]) => x !== undefined));
+  return Object.keys(r).length ? r : undefined;
+}
 function cobranca(v: unknown): Cobranca | undefined {
   if (v === undefined || v === null) return undefined;
   const c = objeto(v, "regras de cobrança");
@@ -164,6 +175,12 @@ function cobranca(v: unknown): Cobranca | undefined {
     tabelaMedicamentos: opcional(c.tabelaMedicamentos, "tabela de medicamentos", 60),
     versaoMedicamentos: opcional(c.versaoMedicamentos, "versão da tabela de medicamentos", 60),
     percentualMedicamentos: percentual(c.percentualMedicamentos, "Percentual dos medicamentos"),
+    tabelaMateriais: opcional(c.tabelaMateriais, "tabela de materiais", 60),
+    versaoMateriais: opcional(c.versaoMateriais, "versão da tabela de materiais", 60),
+    percentualMateriais: percentual(c.percentualMateriais, "Percentual dos materiais"),
+    previsaoPagamento: opcional(c.previsaoPagamento, "previsão de pagamento", 120),
+    impostos: impostos(c.impostos),
+    issRetido: c.issRetido === true ? true : c.issRetido === false ? false : undefined,
   };
   const limpo = Object.fromEntries(Object.entries(r).filter(([, x]) => x !== undefined)) as Cobranca;
   return Object.keys(limpo).length ? limpo : undefined;

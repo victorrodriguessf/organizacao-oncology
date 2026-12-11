@@ -2,9 +2,10 @@
 // Manual do convênio na unidade: grupos de planos, cobertura, redes, observações gerais e quem atende.
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowUpRight, Ban, Copy, Edit3, FileText, FlaskConical, Network, Plus, Receipt, ShieldAlert, ShieldCheck, Stethoscope, TriangleAlert, X } from 'lucide-react';
-import { useUnidade } from '../store';
-import type { Convenio as TipoConvenio, Exame, GrupoPlano, Profissional, Tipo } from '../lib/modelo';
+import { ArrowUpRight, Ban, Copy, Edit3, FileText, FlaskConical, Landmark, Network, Plus, Receipt, ShieldAlert, ShieldCheck, Stethoscope, TriangleAlert, X } from 'lucide-react';
+import { useStore, useUnidade } from '../store';
+import { podeVerInterno } from '../lib/permissoes';
+import { IMPOSTOS, type Convenio as TipoConvenio, type Exame, type GrupoPlano, type Profissional, type Tipo } from '../lib/modelo';
 import { atende, avisoSuspensao, combina, formatarCnpj, formatarPercentual, conflitosPlanos, especialidadesDo, gruposPlanosDoConvenio, observacoesDoConvenio, resumoRedes } from '../lib/regras';
 import { Atualizado, Avatar, Chip, Empty, Linhas, LogoMarca, Query, Segmentado, SeletorBusca, SmallEmpty, useHoje } from '../ui';
 import { AtendeHoje, fichaLink, useExameAberto } from '../cartoes';
@@ -147,12 +148,15 @@ function BlocoExames({ exames, abrir }: { exames: Exame[]; abrir: (id: string) =
 }
 
 const ou = (v?: string | number) => v === undefined || v === '' ? <span className="muted">Não informado</span> : v;
+const tabela = (nome?: string, versao?: string) => nome && `${nome} · ${versao ? `versão ${versao}` : 'versão atual'}`;
 function DadosCobranca({ conv }: { conv: TipoConvenio }) {
+  const { usuario } = useStore();
   const c = conv.cobranca ?? {};
-  // a Recepção recebe só os dígitos: sem tabelas nem valores, o bloco some
-  const temValores = ['tabelaHonorarios', 'percentualPorte', 'valorUco', 'valorFilme', 'tabelaMedicamentos', 'versaoMedicamentos', 'percentualMedicamentos'].some(k => k in c);
+  // a Recepção recebe só a situação e os dígitos: tabelas, valores e regras financeiras nem chegam ao navegador
+  const internos = podeVerInterno(usuario);
   const dig = (n?: number) => n ? `${n} dígitos` : undefined;
-  return <div className="payer-columns">
+  const pct = (n?: number) => n === undefined ? undefined : `${String(n).replace('.', ',')}%`;
+  return <div className="billing-panels">
     <section className="panel">
       <div className="panel-heading"><span className="specialty-icon"><FileText size={20} /></span><div><h2>Dados cadastrais</h2><p>Operadora e prestador</p></div></div>
       <Linhas itens={[
@@ -165,22 +169,33 @@ function DadosCobranca({ conv }: { conv: TipoConvenio }) {
       ]} />
     </section>
     <section className="panel">
-      <div className="panel-heading"><span className="specialty-icon gold"><Receipt size={20} /></span><div><h2>Regras de cobrança</h2><p>Situação, dígitos e tabelas</p></div></div>
+      <div className="panel-heading"><span className="specialty-icon gold"><Receipt size={20} /></span><div><h2>Regras de cobrança</h2><p>{internos ? 'Situação, dígitos e tabelas' : 'Situação e dígitos'}</p></div></div>
       <Linhas itens={[
         { rotulo: 'Atendimento', valor: conv.suspensoAtendimento ? 'Suspenso' : 'Liberado', tom: conv.suspensoAtendimento ? 'perigo' : 'verde' },
         { rotulo: 'Marcação', valor: conv.suspensoMarcacao ? 'Suspensa' : 'Liberada', tom: conv.suspensoMarcacao ? 'perigo' : 'verde' },
         { rotulo: 'Carteira', valor: ou(dig(c.digitosCarteira)) },
         { rotulo: 'Guia da operadora', valor: ou(dig(c.digitosGuia)) },
         { rotulo: 'Senha do convênio', valor: ou(dig(c.digitosSenha)) },
-        ...(temValores ? [
+        ...(internos ? [
           { rotulo: 'Tabela de honorários', valor: ou(c.tabelaHonorarios) },
           { rotulo: 'Porte', valor: ou(formatarPercentual(c.percentualPorte)) },
           { rotulo: 'UCO', valor: ou(c.valorUco) },
           { rotulo: 'Filme', valor: ou(c.valorFilme) },
-          { rotulo: 'Tabela de medicamentos', valor: ou(c.tabelaMedicamentos && `${c.tabelaMedicamentos} · ${c.versaoMedicamentos ? `versão ${c.versaoMedicamentos}` : 'versão atual'}`) },
-          { rotulo: 'Percentual nos medicamentos', valor: ou(formatarPercentual(c.percentualMedicamentos)) },
+          { rotulo: 'Medicamentos', valor: ou(tabela(c.tabelaMedicamentos, c.versaoMedicamentos)) },
+          { rotulo: 'Percentual negociado (medicamentos)', valor: ou(formatarPercentual(c.percentualMedicamentos)) },
+          { rotulo: 'Materiais', valor: ou(tabela(c.tabelaMateriais, c.versaoMateriais)) },
+          { rotulo: 'Percentual negociado (materiais)', valor: ou(formatarPercentual(c.percentualMateriais)) },
         ] : []),
       ]} />
     </section>
+    {internos && <section className="panel">
+      <div className="panel-heading"><span className="specialty-icon exam"><Landmark size={20} /></span><div><h2>Regras financeiras</h2><p>Pagamento e impostos retidos</p></div></div>
+      <Linhas itens={[
+        { rotulo: 'Previsão de pagamento', valor: ou(c.previsaoPagamento) },
+        ...IMPOSTOS.map(({ chave, rotulo }) => ({ rotulo, valor: ou(pct(c.impostos?.[chave])) })),
+        { rotulo: 'ISSQN retido na fonte', valor: c.issRetido === undefined ? ou(undefined) : c.issRetido ? 'Sim' : 'Não' },
+        { rotulo: 'ISSQN', valor: ou(pct(c.impostos?.issqn)) },
+      ]} />
+    </section>}
   </div>;
 }

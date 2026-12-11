@@ -52,6 +52,6 @@ Esta etapa foi feita sob a direção de Victor Rodrigues, com auxílio do Claude
 - várias especialidades secundárias por profissional;
 - renomeação para "Guia Comercial";
 - modo de apresentação na Vercel (`app.ts`, `vercel/`, `scripts/vercel-build.mjs`, `vercel.json`);
-- dados cadastrais e regras de cobrança do convênio, com aviso de suspensão;
+- dados cadastrais, regras de cobrança (honorários, medicamentos e materiais) e regras financeiras do convênio, com aviso de suspensão;
 - CNES, contatos e endereço da clínica;
 - janela "Sobre o sistema", com o crédito ao autor original e a licença completa, e a meta tag `author` no HTML.
